@@ -2,7 +2,7 @@
 
 Guia de referência do plano de verificação do RVX no Verdi Planner. Explica de onde vêm os requisitos, como o plano está organizado, como gerar e ler o relatório de status e o que ainda falta.
 
-Status registrado em 13/11/2026 (branch `feat/setup-dut`, commit `374ab9c`).
+Status atualizado em 05/12/2026 (branch `feat/setup-dut`). Versão anterior: 13/11/2026.
 
 ---
 
@@ -14,6 +14,7 @@ A matriz de rastreabilidade liga cada **requisito** à sua **fonte** (spec RISC-
 | :--- | :--- | :--- |
 | `synopsys/plan/rvx.hvp` | O plano (a matriz): features, requisitos, ligação com as propriedades | Sim |
 | `synopsys/plan/rvx_formal.data` | Status de cada propriedade, gerado a partir do `property_report.rpt` | Não, é gerado |
+| `synopsys/plan/rvx_formal_bug4fixed.data` | Idem, para a execução com o Bug 4 excluído (`VCF_ASSUME_BUG4_FIXED=1`) | Não, é gerado |
 | `scripts/formal_status_to_hvp.py` | Gera o `.data` e confere a rastreabilidade | Sim |
 | `scripts/run_formal.sh` | Roda o VC Formal e chama o script acima no final | Sim |
 | `synopsys/plan/urgReport/` | Relatório HTML do plano | Não, é gerado |
@@ -140,7 +141,7 @@ endfeature
 - **`description`** é um atributo nativo do HVP e não precisa ser declarado. Use-o para escrever o requisito em uma frase.
 - **Os atributos são herdados** pelas features filhas. `method` fica na subfeature e só se repete no requisito quando for exceção. `spec_ref` deve ser sobrescrito no requisito com a seção exata.
 - **`spec_ref = ""` apaga o valor herdado.** Omita a linha em vez de deixá-la vazia.
-- **Requisito sem `measure`** é uma lacuna. As lacunas ficam no fim de cada subfeature, depois do comentário `// ---- Lacunas: requisitos ainda sem propriedade ----`.
+- **Requisito sem `measure`** é uma lacuna: ele aparece em vermelho com `formal = 0`. Hoje o `core` não tem lacunas. Ao acrescentar um requisito novo ainda sem propriedade, deixe-o no fim da subfeature, com um comentário indicando que é lacuna.
 - **Números de seção da spec** variam entre versões. Confira no PDF adotado e mantenha o nome do registrador entre parênteses, como em `3.1.14 (mepc)`.
 
 ### Erros comuns
@@ -168,6 +169,9 @@ firefox urgReport/dashboard.html &
 - Para o relatório em texto, acrescente `-format text` e leia `urgReport/hvp.rvx.txt`.
 - No Verdi: `verdi -cov -plan rvx.hvp -userdata rvx_formal.data &`
 - Modos do `run_formal.sh`: (nenhum) batch, `gui`, `trace <prop> ...`, `coverage` (formal core). Um modo digitado errado, como `coverge`, roda o modo batch sem avisar.
+- Com `VCF_ASSUME_BUG4_FIXED=1 ./scripts/run_formal.sh`, o Bug 4 é excluído por restrição, e os resultados vão para `property_report_bug4fixed.rpt` e `rvx_formal_bug4fixed.data`. O relatório oficial e o `rvx_formal.data` não são alterados.
+- Se o formal falhar no meio (licença, erro de sintaxe), o script mostra `ERROR: formal run did not complete`. O relatório da execução anterior é apagado antes de rodar, para nunca ser confundido com um resultado novo.
+- O `urg` precisa de interface gráfica só para o `firefox`. Num terminal sem `DISPLAY`, use `-format text` ou a extensão Live Preview do VS Code.
 
 ### O que o `formal_status_to_hvp.py` faz
 
@@ -195,21 +199,46 @@ Uso avulso: `./scripts/formal_status_to_hvp.py [<report.rpt> <saída.data> [<pla
 
 ---
 
-## 7. Status em 13/11/2026
+## 7. Status em 05/12/2026
 
-Propriedades: 41 no total (30 asserções e 11 covers), todas ligadas a um requisito. Delas, 15 *proven*, 11 *covered* e 15 *falsified*.
+Propriedades: 62 no total (51 asserções e 11 covers), todas ligadas a um requisito. **Nenhum dos 40 requisitos do `core` está sem propriedade.**
 
-Requisitos do `core`:
+| Execução | Proven | Falsified | Covered |
+| :--- | :--- | :--- | :--- |
+| RTL real | 23 | 28 | 11 |
+| Bug 4 excluído (`VCF_ASSUME_BUG4_FIXED=1`) | 38 | 13 | 11 |
+
+Requisitos do `core` no RTL real:
 
 | Situação | Qtd | Requisitos |
 | :--- | :--- | :--- |
-| Atendido | 13 | TRAP-002, 006, 007 · IRQ-001, 003, 004 · CNT-001 · BUS-001 a 004 · X0-001 · LIVE-001 |
-| Com falha | 12 | TRAP-001, 003, 004, 005, 008 · IRQ-002, 005, 006 · CSR-001 · CNT-002, 003 · BUS-005 |
-| Lacuna | 15 | TRAP-009 a 012 · IRQ-007, 008 · CSR-002 a 004 · CNT-004 · ISA-001 a 005 |
+| Atendido | 17 | TRAP-002, 006, 007 · IRQ-001, 003, 004 · CSR-002, 004 · CNT-001 · BUS-001 a 004 · X0-001 · LIVE-001 · ISA-004, 005 |
+| Com falha | 23 | TRAP-001, 003, 004, 005, 008 a 012 · IRQ-002, 005 a 008 · CSR-001, 003 · CNT-002 a 004 · BUS-005 · ISA-001 a 003 |
+| Lacuna | 0 | – |
 
-Entre as falhas estão os bugs de misaligned já analisados ([bug_analysis_misaligned_mepc.md](bug_analysis_misaligned_mepc.md)) e os 3 casos pendentes de triagem (`ast_ro_csr_write_illegal`, `ast_minstret_no_count_while_waiting`, `ast_bus_word_aligned`).
+Com o Bug 4 excluído, **13 desses requisitos passam a ser atendidos** (30 no total): TRAP-001, 003, 009 a 012 · IRQ-002, 005, 007, 008 · ISA-001 a 003. Ou seja, a única causa de falha deles é o Bug 4.
 
-Formal core (`./scripts/run_formal.sh coverage`, última execução às 13:00): **21,1%** dos bits de flop do DUT (330 de 1562). `integer_file` tem 62 de 1024 bits, porque não há verificação funcional das instruções. `csr_mcause`, `csr_mepc`, `csr_mtvec`, `csr_mscratch` e `csr_mip_m*ip` não entram em nenhuma prova.
+Os 10 que continuam com falha e o bug que causa cada um:
+
+| Requisito | Causa |
+| :--- | :--- |
+| TRAP-005, IRQ-006 | Bug 1: escrita em `rd`/CSR por instrução que gera trap (inclusive interrupções) |
+| CNT-002, CNT-004 | Bug 2: `minstret` conta instruções que geram trap |
+| TRAP-004, TRAP-008, BUS-005 | Bug 3: `mepc` sobrescrito na entrada do trap (e `mret` para endereço desalinhado) |
+| CSR-001 | Bug 5: escrita em CSR somente leitura não gera exceção |
+| CNT-003 | Bug 6: `minstret` conta loads e stores duas vezes |
+| CSR-003 | Bug 7: acesso a CSR inexistente não gera exceção |
+
+A lista completa de bugs, com contra-exemplos e correções, está na seção 7 de [bug_analysis_misaligned_mepc.md](bug_analysis_misaligned_mepc.md). As análises dos casos de triagem estão em [triagem_casos_pendentes.md](triagem_casos_pendentes.md).
+
+Formal core (`./scripts/run_formal.sh coverage`, 25/11/2026, RTL real): **82,2%** dos bits de flop do DUT (1284 de 1562), contra 21,1% em 13/11. As provas do banco de registradores trouxeram o `integer_file`. Fora do formal core: `csr_mcause*`, `csr_mepc` e `csr_minstret` (as propriedades deles hoje falham), `csr_mtvec` e `csr_utime` (sem propriedade própria).
+
+Para ver a matriz com o Bug 4 excluído:
+
+```bash
+cd synopsys/plan
+urg -full64 -plan rvx.hvp -userdata rvx_formal_bug4fixed.data -report urgReport_bug4fixed
+```
 
 ---
 
@@ -236,21 +265,18 @@ Métricas que indicam requisito faltando: **formal core / COI** (registradores q
 
 ## 9. Próximos passos
 
-**Lacunas mais simples para começar** (os covers de ecall, ebreak e misaligned já saem *covered*):
+~~Lacunas do core (TRAP-009 a 012, IRQ-007/008, CSR-002 a 004, CNT-004, ISA-001 a 005)~~: todas ganharam propriedades em 21/11/2026. Para a ISA, foi usado um modelo de referência no próprio checker, em vez de uma porta RVFI.
 
-- CORE-CSR-004: `mscratch` é leitura e escrita livres.
-- CORE-TRAP-009 a 011: `mcause` de ecall (11), ebreak (3) e illegal (2).
-- CORE-TRAP-012: `mcause` e `mtval` de load/store desalinhado.
+**Requisitos do core que ainda não estão no plano:**
 
-**Lacunas maiores:**
-
-- CORE-ISA-001 a 005: semântica das instruções. A alternativa mais completa é acrescentar uma porta **RVFI** ao `rvx_core` e adaptar os checks do riscv-formal.
-- CORE-IRQ-007/008: prioridade entre interrupções e código em `mcause`. Também verificar o modo vectored do `mtvec` e os bits WARL.
-- CORE-CSR-002/003: semântica de CSRRW/S/C e acesso a CSR inexistente.
-- CORE-CNT-004: `minstret` +1 por instrução retirada, e carry de `mcycleh`/`minstreth`.
-- Reset (PC, `mstatus.MIE`, `misa`) e barramento sem X.
+- Valores de reset: PC, `mstatus.MIE`, `misa`.
+- Modo *vectored* e campos WARL do `mtvec`.
+- Carry de `mcycleh`/`minstreth`.
+- Ausência de X no barramento.
 
 **Outros módulos:** requisitos atômicos e propriedades para `bus` e `ram` (bons primeiros exercícios fora do core), depois CC no top e FRV nos periféricos.
+
+**Bugs:** validar formalmente as correções sugeridas e reportá-las ao projeto do RVX. Quando os Bugs 2 e 6 forem corrigidos, verificar se a leitura do `minstret` com `csrr` interrompe a contagem: hoje esse caso fica escondido pelo Bug 2.
 
 ---
 
@@ -302,7 +328,7 @@ O aviso `HVP_INVLD_UD` vem dos dados do próprio tutorial.
 O `.gitignore` ignora:
 
 - `vdCov.conf` e `vdCovLog/`: sessão do Verdi (janela, fonte, logs, nome da máquina);
-- `synopsys/plan/rvx_formal.data`: gerado a cada execução do formal, assim como o `property_report.rpt`;
+- `synopsys/plan/rvx_formal*.data`: gerados a cada execução do formal, assim como os `property_report*.rpt`;
 - `urgReport/`, `novas.rc`, `verdiLog/`: já eram ignorados.
 
 Quem clonar o repositório precisa rodar `./scripts/run_formal.sh` uma vez antes de abrir o plano com status. Se o *spec linking* for usado, o `rvx.hvp.spc` **deve** ser versionado.
@@ -311,7 +337,7 @@ O relatório HTML não vai para o GitHub: o GitHub não renderiza HTML, e o `urg
 
 ### Atualizar o branch com o `main`
 
-Em 13/11/2026, o `main` estava 10 commits à frente (PR #4 do `joao/verification`).
+Em 05/12/2026, o `main` continua 10 commits à frente (PR #4 do `joao/verification`), e o branch ainda não foi atualizado. A situação abaixo, verificada em 13/11, foi conferida de novo: o merge continua com conflito só no `scripts/run_all_tests.sh`.
 
 - **`git rebase origin/main`**: não recomendado. Para no primeiro commit com conflito em 4 arquivos (`init.sh`, `run_test.sh`, `scripts/run_all_tests.sh`, `synopsys/tb/rvx_tb.sv`) e provavelmente terá mais rodadas. O branch já está no GitHub, então exigiria `push --force`.
 - **`git merge origin/main`**: recomendado. Conflito em um arquivo só (`scripts/run_all_tests.sh`) e push normal.

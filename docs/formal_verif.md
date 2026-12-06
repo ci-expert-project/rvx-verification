@@ -8,7 +8,7 @@ Este documento descreve como executar a verificação formal de propriedades (FP
 
 Diferente do Formality (equivalência lógica RTL × netlist), o **VC Formal FPV** prova matematicamente que as asserções SVA (`assert property`) valem para **qualquer sequência de estímulos** nas entradas do bloco, sem vetores de teste.
 
-No `rvx_core`, isso significa que o barramento (`read_data`, `read_response`, `write_response`) e `halt` ficam livres: a ferramenta explora qualquer programa e qualquer latência de memória.
+No `rvx_core`, isso significa que o barramento (`read_data`, `read_response`, `write_response`), `halt` e as entradas de interrupção ficam livres: a ferramenta explora qualquer programa, qualquer latência de memória e qualquer momento de chegada de interrupção.
 
 ---
 
@@ -31,52 +31,52 @@ O testbench de simulação (`synopsys/tb/*.sv`) **não** entra no fluxo formal: 
 
 ## 3. Propriedades Implementadas
 
-Escopo atual: **exceções síncronas** em modo M. As interrupções são fixadas em zero (`asm_no_irq`).
+O checker tem **51 asserções e 11 covers**. Cada propriedade está ligada a um requisito da matriz de rastreabilidade ([matriz_rastreabilidade.md](matriz_rastreabilidade.md), plano `synopsys/plan/rvx.hvp`).
 
-| Propriedade | O que verifica |
-| :--- | :--- |
-| `ast_mepc_is_faulting_pc` | Ao tomar uma exceção, `mepc` recebe o endereço da instrução que a causou |
-| `ast_mepc_misaligned_fetch` | Idem, restrito a salto/desvio com alvo desalinhado (testes `misalign-*`) |
-| `ast_mepc_aligned` | `mepc[1:0]` é sempre `00` (IALIGN = 32) |
-| `ast_mcause_misaligned_fetch` | `mcause = 0` (*Instruction address misaligned*) |
-| `ast_mtval_misaligned_fetch` | `mtval` = endereço-alvo desalinhado |
-| `ast_no_rd_write_on_exception` | A instrução que gera exceção não escreve em `rd` (escritas em `x0` são ignoradas, pois não têm efeito arquitetural) |
-| `ast_no_rd_write_misaligned_fetch` / `_illegal` / `_misaligned_load` | Idem, separado por causa da exceção |
-| `ast_minstret_no_count_on_trap` | O contador `minstret` não é incrementado por uma instrução que gera trap (incluindo `ecall`/`ebreak`) |
-| `ast_pc_to_trap_vector` | Depois de `TRAP_TAKEN`, o PC vai para o vetor de trap |
-| `ast_mret_to_mepc` | `mret` retorna para `mepc` |
-| `cov_*` | Covers que confirmam que cada cenário é alcançável (evitam prova vazia) |
-
-O endereço de referência da instrução em execução (`exec_pc`) é um registrador do próprio checker: ele guarda o endereço buscado no último ciclo habilitado (`clock_enable`). Os ciclos de *commit* de load/store ficam de fora, porque neles o núcleo repete a instrução anterior.
-
-### 3.1 Resultados (DUT `7af8290`, 31/10/2026)
-
-| Propriedade | Status |
-| :--- | :--- |
-| `ast_mepc_is_faulting_pc`, `ast_mepc_misaligned_fetch`, `ast_mepc_aligned` | **proven** |
-| `ast_mcause_misaligned_fetch`, `ast_mtval_misaligned_fetch` | **proven** |
-| `ast_pc_to_trap_vector`, `ast_mret_to_mepc` | **proven** |
-| `ast_no_rd_write_misaligned_load` | **proven** |
-| `ast_no_rd_write_misaligned_fetch` | **falsified** (profundidade 3) |
-| `ast_no_rd_write_illegal` | **falsified** (profundidade 3) |
-| `ast_no_rd_write_on_exception` | **falsified** (consequência das duas acima) |
-| `ast_minstret_no_count_on_trap` | **falsified** (profundidade 4) |
-| Todos os `cov_*` | **covered** |
-
-Resumo: 12 asserções (8 *proven*, 4 *falsified*) e 6 covers (6 *covered*).
-
-| Contra-exemplo | Instrução no ciclo da falha | Efeito indevido |
+| Área | Propriedades | O que verificam |
 | :--- | :--- | :--- |
-| `ast_no_rd_write_misaligned_fetch` | `0x0020046f` = `JAL x8, +2` (alvo desalinhado) | escreve PC+4 em `x8` |
-| `ast_no_rd_write_illegal` | `0x00004867` = JALR com `funct3 = 100` (ilegal), `rd = x16` | escreve em `x16` |
-| `ast_minstret_no_count_on_trap` | `0x00044073` = SYSTEM com `funct3 = 100` (ilegal), `rd = x0` | `minstret` passa de 0 para 1 |
+| Exceções: `mepc` | `ast_mepc_is_faulting_pc`, `_misaligned_fetch`, `_aligned`, `_stable_on_trap_entry` | `mepc` = endereço da instrução que gerou a exceção, alinhado, e estável na entrada do trap |
+| Exceções: `mcause`/`mtval` | `ast_mcause_ecall`, `_ebreak`, `_illegal`, `_misaligned_fetch`, `_misaligned_load`, `_misaligned_store`; `ast_mtval_misaligned_fetch`, `_load_store` | código de cada causa e endereço da falha |
+| Trap preciso | `ast_no_rd_write_on_exception`, `_misaligned_fetch`, `_illegal`, `_misaligned_load` | a instrução que gera exceção não escreve em `rd` |
+| Fluxo de controle | `ast_pc_to_trap_vector`, `ast_mret_to_mepc` | desvio para o `mtvec` e retorno do `mret` |
+| Interrupções | `ast_irq_requires_enable`, `ast_irq_mcause_flag`, `ast_irq_mcause_code`, `ast_trap_entry_mstatus`, `ast_mret_mstatus`, `ast_irq_replays_load_store`, `ast_irq_no_double_execution`, `ast_irq_no_double_csr_write` | habilitação, código e prioridade, `MIE`/`MPIE`, reexecução correta da instrução interrompida |
+| CSRs | `ast_ro_csr_write_illegal`, `ast_csr_nonexistent_illegal`, `ast_csr_mscratch_write`, `ast_csr_read_old_value`, `ast_mscratch_stable` | exceções de acesso, semântica de CSRRW/S/C, `mscratch` |
+| Contadores | `ast_mcycle_increments`, `ast_minstret_no_count_on_trap`, `ast_minstret_no_count_while_waiting`, `ast_minstret_counts_retired` | `mcycle` +1 por ciclo; `minstret` +1 por instrução concluída |
+| ISA RV32I | `ast_isa_alu_result`, `_link_address`, `_branch_target`, `_jump_target`, `_store_access`, `_load_result`, `_regfile_rs1`, `_regfile_rs2` | modelo de referência: resultado de ALU/LUI/AUIPC, alvos de saltos, lanes de load/store, banco de registradores |
+| Barramento | `ast_bus_no_read_and_write`, `_read_hold`, `_write_hold`, `_write_strobe`, `_word_aligned` | protocolo request/response e alinhamento dos acessos com efeito |
+| `x0` e liveness | `ast_x0_rs1_zero`, `_rs2_zero`, `ast_live_progress` | `x0` = 0; ausência de deadlock |
+| Covers | `cov_*` | cada cenário importante é alcançável (evitam prova vazia) |
+
+Técnicas usadas no checker:
+
+- **`exec_pc`**: endereço da instrução em execução, mantido pelo próprio checker (o endereço buscado no último ciclo habilitado). Os ciclos de *commit* de load/store ficam de fora, porque neles o núcleo repete a instrução anterior.
+- **Modelo de referência da ISA**: as propriedades `ast_isa_*` decodificam a instrução direto do `instruction`, sem usar o decodificador do RTL, e calculam o resultado esperado.
+- **Registrador simbólico** (`ast_isa_regfile_*`): o formal escolhe qualquer registrador de x1 a x31, e o checker mantém uma cópia de 32 bits dele. Uma prova vale para os 31 registradores.
+
+**Restrições (`assume`):**
+
+- `asm_fair_read`, `asm_fair_write`, `asm_fair_halt`: a memória sempre responde em algum momento e o core não fica parado para sempre. Só são necessárias para a prova de liveness. As provas de segurança valem para qualquer latência.
+- `asm_bug4_fixed` (opcional, desligada por padrão): exclui o cenário do Bug 4. Ativada com `VCF_ASSUME_BUG4_FIXED=1` (seção 4).
+- Até 06/11/2026 havia também a `asm_no_irq`, que fixava as interrupções em 0. Ela foi removida, e por isso as provas de `mepc` e `mcause` de 31/10 deixaram de valer (ver [bug_analysis_misaligned_mepc.md](bug_analysis_misaligned_mepc.md)).
+
+### 3.1 Resultados (05/12/2026)
+
+| Execução | Proven | Falsified | Covered |
+| :--- | :--- | :--- | :--- |
+| RTL real (`./scripts/run_formal.sh`) | 23 | 28 | 11 |
+| Bug 4 excluído (`VCF_ASSUME_BUG4_FIXED=1`) | 38 | 13 | 11 |
+
+Todas as falhas foram analisadas e são explicadas por 7 bugs do RTL (lista completa, com contra-exemplos e correções, na seção 7 de [bug_analysis_misaligned_mepc.md](bug_analysis_misaligned_mepc.md)):
+
+- **15 falhas são causadas só pelo Bug 4** e passam a ser provadas quando ele é excluído: todo o `mcause` (exceções e interrupções, incluindo a prioridade), toda a semântica RV32I verificada (`ast_isa_*`), `ast_irq_mcause_flag`, `ast_irq_replays_load_store`, `ast_mepc_is_faulting_pc` e `ast_mepc_misaligned_fetch`.
+- **As 13 restantes** são causadas pelos Bugs 1 (escrita em `rd`/CSR durante trap, inclusive em interrupções), 2 e 6 (`minstret`), 3 (`mepc` sobrescrito), 5 (CSR somente leitura) e 7 (CSR inexistente).
+- Nenhuma falha é atribuída a erro nas propriedades. A única asserção que estava errada, `ast_bus_word_aligned`, foi corrigida durante a triagem ([triagem_casos_pendentes.md](triagem_casos_pendentes.md), Caso 3).
 
 Conclusões:
 
-1. **O `mepc` está correto.** A prova vale para qualquer programa e qualquer latência de memória, o que descarta a hipótese de `mepc` adiantado em +8 levantada em [bug_analysis_misaligned_mepc.md](bug_analysis_misaligned_mepc.md).
-2. **As 8 falhas `misalign-*` são esperadas.** O próprio RVX as lista em `expected_to_fail` (`dut/rvx/hardware/tests/core/vivado/unit_tests.v`). As referências foram geradas em um alvo com IALIGN = 16 (extensão C), em que um salto para endereço múltiplo de 2 é válido e não gera trap. O RVX (RV32I, IALIGN = 32) gera o trap *instruction-address-misaligned*, como a especificação exige para um núcleo sem C.
-3. **Corner case real encontrado pelo formal.** Quando a instrução que gera o trap tem `rd` (JAL/JALR com alvo desalinhado, ou uma codificação ilegal com campo `rd` ≠ 0), o banco de registradores é escrito mesmo assim. A causa é que `integer_file_write_enable` (`rvx_core.v:1051`) não é bloqueado por `take_trap`. Pela especificação, a instrução que gera exceção não pode alterar o estado arquitetural.
-4. **Segundo corner case: `minstret` conta instruções que geram trap.** O contador é incrementado em todo ciclo habilitado no estado `STATE_OPERATING` (`rvx_core.v:1369-1370`), sem considerar `take_trap`. Pela especificação, instruções que geram exceção síncrona (incluindo `ecall` e `ebreak`) não são *retired* e não devem ser contadas. O contra-exemplo usa uma instrução com `rd = x0`, portanto o problema é independente do item 3. O efeito é uma distorção de métricas: o CPI calculado como `mcycle / minstret` fica menor que o real.
+1. **Com o Bug 4 corrigido, o RVX executa corretamente todas as instruções RV32I verificadas**, para qualquer programa, latência de memória e padrão de interrupções.
+2. **As 8 falhas `misalign-*` da regressão são esperadas.** O próprio RVX as lista em `expected_to_fail` (`dut/rvx/hardware/tests/core/vivado/unit_tests.v`). As referências foram geradas em um alvo com IALIGN = 16 (extensão C). O RVX (RV32I, IALIGN = 32) gera o trap *instruction-address-misaligned*, como a especificação exige para um núcleo sem C.
+3. **Os bugs se concentram no tratamento de traps:** efeitos colaterais não cancelados (Bugs 1, 2, 6), a entrada no trap com interrupção pendente (Bugs 3 e 4) e a validação de acesso a CSRs (Bugs 5 e 7).
 
 ---
 
@@ -88,6 +88,16 @@ No CADMICRO, a partir da raiz do repositório:
 ./scripts/run_formal.sh        # batch: imprime o status de cada propriedade
 ./scripts/run_formal.sh gui    # GUI: debug de contra-exemplos
 ```
+
+O script grava o relatório em `synopsys/formal/property_report.rpt` e converte o status de cada propriedade para `synopsys/plan/rvx_formal.data`, que o Verdi Planner usa para a matriz de rastreabilidade. Ele também avisa se alguma propriedade não está ligada a um requisito, ou se o plano cita uma propriedade que não existe.
+
+### Execução com o Bug 4 excluído
+
+```bash
+VCF_ASSUME_BUG4_FIXED=1 ./scripts/run_formal.sh
+```
+
+Ativa a restrição `asm_bug4_fixed`, para ver o que mais falharia se o Bug 4 fosse corrigido. Os resultados vão para arquivos separados (`property_report_bug4fixed.rpt` e `rvx_formal_bug4fixed.data`), para que o relatório oficial e a matriz continuem mostrando o RTL real.
 
 ### Contra-exemplos sem GUI
 
@@ -112,22 +122,26 @@ Os sinais mostrados podem ser trocados com `CEX_SIGNALS="sinal1 sinal2 ..."`. O 
 
 Para cada propriedade **provada**, o `compute_formal_core` do VC Formal lista os registradores do DUT que os engines precisaram usar na prova. A união desses conjuntos mostra que parte do estado do core as asserções realmente verificam. Registradores fora da união não são verificados por nenhuma prova. O resumo fica em `synopsys/formal/formal_core_summary.txt`.
 
-Resultado atual (31/10/2026):
+Evolução (RTL real, sem restrição do Bug 4):
 
-| Métrica | Valor |
-| :--- | :--- |
-| Bits de flip-flop do DUT no formal core | **160 / 1562 (10,2%)** |
-| Registradores do DUT no formal core | 14 / 32 |
-| Principais registradores fora do formal core | `integer_file` (992 bits, o banco de registradores), `csr_mcycle`, `csr_minstret`, `csr_mstatus_*`, `csr_mie_*`, `csr_mtvec`, `csr_mscratch` |
+| Data | Bits de flip-flop do DUT no formal core | Registradores |
+| :--- | :--- | :--- |
+| 31/10/2026 | 160 / 1562 (10,2%) | 14 / 32 |
+| 13/11/2026 | 330 / 1562 (21,1%) | 22 / 32 |
+| 25/11/2026 | **1284 / 1562 (82,2%)** | 21 / 32 |
+
+O salto de 25/11 vem das propriedades da ISA e de CSRs: as provas do banco de registradores trouxeram o `integer_file` (992 bits), e as do `mscratch` trouxeram o `csr_mscratch`.
+
+Registradores ainda fora do formal core (25/11): `csr_mcause*`, `csr_mepc`, `csr_minstret`, `csr_mtvec`, `csr_mip_meip/msip/mtip`, `csr_utime` e `prev_instruction_address`. Os três primeiros só têm propriedades que hoje falham (Bugs 2, 3 e 4). `csr_mtvec` e `csr_utime` ainda não têm propriedade própria.
 
 Como interpretar:
 
-- O número cresce à medida que entram asserções sobre novas partes do core. As asserções de caminho de dados, por exemplo, trariam o `integer_file`.
-- Só propriedades **provadas** contam. As falsificadas, como a do `minstret`, não entram até o RTL ser corrigido.
+- O número cresce à medida que entram asserções sobre novas partes do core.
+- Só propriedades **provadas** contam. As falsificadas, como as do `mcause` e do `minstret`, não entram até o RTL ser corrigido.
 - O formal core é uma **sobre-aproximação**: um registrador estar nele indica que influencia uma prova, não que todos os seus comportamentos estejam verificados.
 - Os registradores do próprio checker (`u_rvx_core_sva.*`) são descontados.
 
-A execução completa leva menos de 1 minuto. O relatório fica em `synopsys/formal/property_report.rpt` e o log em `synopsys/formal/vc_formal.log`.
+A execução completa leva cerca de 15 minutos: a maior parte é a prova de liveness (`ast_live_progress`, uns 11 minutos) e as provas do banco de registradores (uns 2 minutos cada). O relatório fica em `synopsys/formal/property_report.rpt` e o log em `synopsys/formal/vc_formal.log`. Não rode duas execuções ao mesmo tempo na mesma pasta: as duas usam o `vcst_rtdb` e entram em conflito.
 
 > **Licença:** o servidor `27010@pgmicro01.ufrgs.br` só tem as features *legadas* do VC Formal. Sem opção, a ferramenta tenta `fml_base` → `fml_fv` e falha com `LICENSE_CHECKOUT_ERROR`; `-fml_base` e `-fml_elite` dão `LICENSE_MODE_INVALID`. O modo que funciona é **`-fml_ultra`**, que o script já usa. Para rodar manualmente:
 >
@@ -155,6 +169,9 @@ Na GUI, clique com o botão direito na propriedade *falsified* e escolha **View 
 
 ## 6. Próximos Passos
 
-- Remover `asm_no_irq` e acrescentar propriedades para interrupções (`mstatus.MIE/MPIE`, `mcause` com bit de interrupção).
-- Cobrir `mepc`, `mcause` e `mtval` para `illegal_instruction`, `ecall`, `ebreak` e load/store desalinhados.
-- Propriedades do protocolo de barramento (`read_request`/`read_response`).
+- ~~Remover `asm_no_irq` e acrescentar propriedades para interrupções~~ (feito em 06/11/2026).
+- ~~Cobrir `mepc`, `mcause` e `mtval` para as demais exceções~~ (feito).
+- ~~Propriedades do protocolo de barramento~~ (feito).
+- Validar formalmente as correções sugeridas para os 7 bugs e reportá-las ao projeto do RVX.
+- Requisitos do core ainda sem propriedade: valores de reset (PC, `mstatus.MIE`, `misa`), modo *vectored* e campos WARL do `mtvec`, carry de `mcycleh`/`minstreth`, ausência de X no barramento.
+- Estender a verificação formal aos outros módulos: `rvx_bus` e `rvx_ram` (FPV), conectividade do `rvx` (app CC) e registradores dos periféricos (app FRV).

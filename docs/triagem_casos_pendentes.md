@@ -276,7 +276,7 @@ assign effective_address = $unsigned(rw_address[31:0] >> 2);
 
 ### Sua conclusão
 
-**Classificação: asserção errada (regra mais rígida do que qualquer especificação). Asserção corrigida. A falha que permanece é causada pelo Bug 4.**
+**Classificação: asserção errada (regra mais rígida do que qualquer especificação). Asserção corrigida. As falhas que permanecem são causadas pelos Bugs 4 e 3.**
 
 | Pergunta | Resposta |
 | :--- | :--- |
@@ -315,6 +315,8 @@ ast_bus_word_aligned: assert property (
 );
 ```
 
-Com essa versão, a asserção continua *falsified* (profundidade 6), mas a causa é o **Bug 4**. No contra-exemplo, um salto para `0x306` gera o trap (ciclo 5). No ciclo 6, o core está em `TRAP_TAKEN`, parado por `halt` (`clock_enable = 0`) e com `interrupt_pending = 1`. Como o registrador de estado avança com `clock_enable | interrupt_pending` (`rvx_core.v`, linha 1120), mas o PC só muda com `clock_enable` (linhas 470-473), no ciclo 7 o core volta a OPERATING com o PC ainda em `0x306`, sem ter ido para o `mtvec`. Ele passa a executar em endereço desalinhado e busca a próxima instrução em `0x30a`, sem trap. É uma consequência nova do Bug 4, além do `mcause` e do `mstatus` desatualizados: o core executa instruções em endereço desalinhado. A asserção também detectaria um `mret` para um `mepc` desalinhado (consequência do Bug 3), em que a busca acontece sem `take_trap`. Ela deve passar a ser provada quando o Bug 4 for corrigido.
+Com essa versão, a asserção continua *falsified* (profundidade 6), mas a causa é o **Bug 4**. No contra-exemplo, um salto para `0x306` gera o trap (ciclo 5). No ciclo 6, o core está em `TRAP_TAKEN`, parado por `halt` (`clock_enable = 0`) e com `interrupt_pending = 1`. Como o registrador de estado avança com `clock_enable | interrupt_pending` (`rvx_core.v`, linha 1120), mas o PC só muda com `clock_enable` (linhas 470-473), no ciclo 7 o core volta a OPERATING com o PC ainda em `0x306`, sem ter ido para o `mtvec`. Ele passa a executar em endereço desalinhado e busca a próxima instrução em `0x30a`, sem trap. É uma consequência nova do Bug 4, além do `mcause` e do `mstatus` desatualizados: o core executa instruções em endereço desalinhado. A asserção também detecta um `mret` para um `mepc` desalinhado, consequência do Bug 3, em que a busca acontece sem `take_trap`.
+
+**Atualização (05/12/2026):** com o Bug 4 excluído por restrição (`VCF_ASSUME_BUG4_FIXED=1`), a asserção continua *falsified* (profundidade 8), agora pelo **Bug 3**. No contra-exemplo, `csrrwi` habilita a interrupção de software e o `MIE`, e um `jalr x14, 0x302(x20)` salta para `0x302`, desalinhado (ciclo 6). No `TRAP_TAKEN` (ciclo 7), o `MIE` ainda vale 1 e há interrupção pendente: o `take_trap` sobe de novo e o `mepc` é sobrescrito de `0x8` para `0x302`. O handler executa `mret` (ciclo 8), e o core busca a instrução em `0x302` sem trap (ciclo 9). A asserção só deve ser provada quando os Bugs 3 e 4 forem corrigidos.
 
 O contra-exemplo revelou também um achado à parte: nos ciclos 4 e 5, a instrução `csrrw x0, 0x000, x0` acessa um CSR que não existe no RVX sem gerar exceção de instrução ilegal, como a especificação exige. A causa é a mesma do Bug 5 (o `illegal_system` não olha o endereço do CSR), e a correção deve tratar os dois casos juntos: marcar como ilegal o acesso a CSR inexistente e a escrita em CSR somente leitura.
