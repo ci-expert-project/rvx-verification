@@ -1,5 +1,5 @@
 #!/bin/bash
-# Run VC Formal (FPV) on rvx_core with the SVA checker in synopsys/formal.
+# Run VC Formal (FPV) on an RVX module with its SVA checker in synopsys/formal.
 #
 # Usage:
 #   ./scripts/run_formal.sh                    # batch run, prints property summary
@@ -9,14 +9,31 @@
 #   ./scripts/run_formal.sh coverage           # batch run + formal core: which DUT
 #                                              # registers the proofs actually check
 #
+#   FORMAL_DUT=rvx_bus ./scripts/run_formal.sh
+#                                              # module to verify (default rvx_core).
+#                                              # Needs synopsys/formal/<dut>_formal.f
+#                                              # and a checker bound as u_<dut>_sva
+#
+#   FORMAL_DUT=all ./scripts/run_formal.sh [coverage]
+#                                              # formal regression: every module that
+#                                              # has a <dut>_formal.f, one after the
+#                                              # other (rvx_core first), then a summary
+#                                              # table. A new checker joins it as soon
+#                                              # as its filelist exists
+#
 #   VCF_ASSUME_BUG4_FIXED=1 ./scripts/run_formal.sh
-#                                              # hides the known Bug 4 (assumption
-#                                              # asm_bug4_fixed) to see what else fails.
-#                                              # Results go to separate files
-#                                              # (property_report_bug4fixed.rpt,
-#                                              # rvx_formal_bug4fixed.data) so the
-#                                              # official report and plan data keep
-#                                              # showing the real RTL
+#                                              # rvx_core only: hides the known Bug 4
+#                                              # (assumption asm_bug4_fixed) to see
+#                                              # what else fails
+#
+# Output files (in synopsys/formal):
+#   rvx_core                       property_report.rpt
+#   rvx_core, Bug 4 hidden         property_report_bug4fixed.rpt
+#   other module <dut>             property_report_<dut>.rpt
+# The plan data (synopsys/plan/rvx_formal.data) joins the rvx_core report with
+# the reports of the other modules, so the traceability matrix shows every
+# module. The run with Bug 4 hidden writes rvx_formal_bug4fixed.data instead,
+# so the official data keeps showing the real RTL.
 #
 # The CADMICRO license server only has legacy VC Formal features, so the tool
 # must be started with -fml_ultra (the default fml_base/fml_fv modes fail with
@@ -27,31 +44,108 @@ set -e
 MODE="${1:-batch}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 FORMAL_DIR="$ROOT/synopsys/formal"
+DUT="${FORMAL_DUT:-rvx_core}"
+
+# ------------------------------------------------------------------------------
+# Formal regression: run every module, then summarize
+# ------------------------------------------------------------------------------
+if [ "$DUT" = "all" ]; then
+  if [ "$MODE" != "batch" ] && [ "$MODE" != "coverage" ]; then
+    echo "ERROR: FORMAL_DUT=all supports only the batch and coverage modes"
+    exit 1
+  fi
+
+  # rvx_core first, then the other modules in alphabetical order
+  DUTS="rvx_core"
+  for F in "$FORMAL_DIR"/*_formal.f; do
+    D="$(basename "$F" _formal.f)"
+    [ "$D" != "rvx_core" ] && DUTS="$DUTS $D"
+  done
+
+  FAILED_RUNS=""
+  for D in $DUTS; do
+    echo
+    FORMAL_DUT="$D" "$0" "$MODE" || FAILED_RUNS="$FAILED_RUNS $D"
+  done
+
+  # "- # proven : 23" -> 23 (first Summary block of the report)
+  count() {
+    local n
+    n="$(grep -m1 -E "^\s+- # $1 " "$2" 2>/dev/null | awk '{print $NF}')"
+    echo "${n:-0}"
+  }
+
+  echo
+  echo "=============================================="
+  echo " Formal regression summary"
+  echo "=============================================="
+  printf "%-12s %8s %10s %8s %12s  %s\n" "Module" "Proven" "Falsified" "Covered" "Uncoverable" "Report"
+  for D in $DUTS; do
+    if [ "$D" = "rvx_core" ]; then
+      R="property_report${VCF_ASSUME_BUG4_FIXED:+_bug4fixed}.rpt"
+    else
+      R="property_report_$D.rpt"
+    fi
+    P="$FORMAL_DIR/$R"
+    if [ ! -f "$P" ]; then
+      printf "%-12s %8s\n" "$D" "(no report: run failed)"
+      continue
+    fi
+    printf "%-12s %8s %10s %8s %12s  %s\n" "$D" "$(count proven "$P")" \
+      "$(count falsified "$P")" "$(count covered "$P")" "$(count uncoverable "$P")" "$R"
+  done
+  if [ -n "$FAILED_RUNS" ]; then
+    echo
+    echo "ERROR: runs that did not complete:$FAILED_RUNS"
+    exit 1
+  fi
+  exit 0
+fi
 
 # Signals shown in counterexample tables (override with CEX_SIGNALS="...")
-CEX_SIGNALS="${CEX_SIGNALS:-reset current_state program_counter instruction \
+if [ "$DUT" = "rvx_core" ]; then
+  DEFAULT_SIGNALS="reset current_state program_counter instruction \
 misaligned_instruction_address illegal_instruction take_trap \
-integer_file_write_enable instruction_rd_address csr_mepc}"
+integer_file_write_enable instruction_rd_address csr_mepc"
+else
+  DEFAULT_SIGNALS="reset"
+fi
+CEX_SIGNALS="${CEX_SIGNALS:-$DEFAULT_SIGNALS}"
+
+if [ ! -f "$FORMAL_DIR/${DUT}_formal.f" ]; then
+  echo "ERROR: no filelist for '$DUT' ($FORMAL_DIR/${DUT}_formal.f)"
+  exit 1
+fi
+
+# Output names. TAG separates the modules; SUFFIX marks the rvx_core run with
+# Bug 4 hidden.
+TAG=""
+SUFFIX=""
+if [ "$DUT" != "rvx_core" ]; then
+  TAG="_$DUT"
+  if [ -n "$VCF_ASSUME_BUG4_FIXED" ]; then
+    echo "WARNING: VCF_ASSUME_BUG4_FIXED only applies to rvx_core; ignored for $DUT"
+    unset VCF_ASSUME_BUG4_FIXED
+  fi
+elif [ -n "$VCF_ASSUME_BUG4_FIXED" ]; then
+  SUFFIX="_bug4fixed"
+fi
+REPORT="property_report$TAG$SUFFIX.rpt"
+PLAN_DATA="$ROOT/synopsys/plan/rvx_formal$SUFFIX.data"
+
+export VCF_DUT="$DUT"
+export VCF_REPORT="$REPORT"
+export VCF_TAG="$TAG"
 
 module load vc_formal
 
 cd "$FORMAL_DIR"
 rm -rf vcst_rtdb .vcst_rtdb
 
-# Output files. With VCF_ASSUME_BUG4_FIXED the results use the _bug4fixed
-# suffix, so the official report and plan data are never overwritten by a run
-# with Bug 4 hidden.
-SUFFIX=""
-if [ -n "$VCF_ASSUME_BUG4_FIXED" ]; then
-  SUFFIX="_bug4fixed"
-fi
-REPORT="property_report$SUFFIX.rpt"
-PLAN_DATA="$ROOT/synopsys/plan/rvx_formal$SUFFIX.data"
-
 echo "=============================================="
-echo " RVX Core Formal Verification (VC Formal FPV)"
+echo " RVX Formal Verification (VC Formal FPV): $DUT"
 echo "=============================================="
-if [ -n "$VCF_ASSUME_BUG4_FIXED" ]; then
+if [ -n "$SUFFIX" ]; then
   echo " NOTE: Bug 4 hidden by assumption (VCF_ASSUME_BUG4_FIXED)."
   echo "       Results do not reflect the real RTL for Bug 4 scenarios."
   echo "       Output: $REPORT, $(basename "$PLAN_DATA")"
@@ -74,23 +168,13 @@ fi
 
 if [ "$MODE" = "coverage" ]; then
   export VCF_FORMAL_CORE=1
-  rm -f formal_core.rpt formal_core_uncovered.txt formal_core_total.txt
+  rm -f "formal_core$TAG.rpt" "formal_core_uncovered$TAG.txt" "formal_core_total$TAG.txt"
 fi
 
-# run_vc_formal.tcl always writes property_report.rpt. Keep the official one
-# aside during a _bug4fixed run, and remove any stale report so a failed run
-# is never mistaken for a new result.
-if [ -n "$SUFFIX" ] && [ -f property_report.rpt ]; then
-  mv property_report.rpt property_report.rpt.official
-fi
-rm -f property_report.rpt "$REPORT"
+# Remove the previous report, so a failed run is never mistaken for a new result
+rm -f "$REPORT"
 
 vc_static_shell -fml_ultra -f run_vc_formal.tcl > vc_formal.log 2>&1 || true
-
-if [ -n "$SUFFIX" ]; then
-  [ -f property_report.rpt ] && mv property_report.rpt "$REPORT"
-  [ -f property_report.rpt.official ] && mv property_report.rpt.official property_report.rpt
-fi
 
 if [ ! -f "$REPORT" ]; then
   echo "ERROR: formal run did not complete, see $FORMAL_DIR/vc_formal.log"
@@ -101,9 +185,14 @@ sed -n '/Property List/,$p' "$REPORT" | grep -E "^\s+\[ *[0-9]+\]"
 echo
 echo "Full report: $FORMAL_DIR/$REPORT"
 
-# Verdi Planner user data (status of each property for synopsys/plan/rvx.hvp)
+# Verdi Planner user data: the rvx_core report (official, or the Bug 4 hidden
+# one) plus the report of every other module already verified
+REPORTS="$FORMAL_DIR/property_report$SUFFIX.rpt"
+for R in "$FORMAL_DIR"/property_report_rvx_*.rpt; do
+  [ -f "$R" ] && REPORTS="$REPORTS,$R"
+done
 echo
-python3 "$ROOT/scripts/formal_status_to_hvp.py" "$FORMAL_DIR/$REPORT" "$PLAN_DATA" \
+python3 "$ROOT/scripts/formal_status_to_hvp.py" "$REPORTS" "$PLAN_DATA" \
   "$ROOT/synopsys/plan/rvx.hvp"
 
 if [ "$MODE" = "trace" ]; then
@@ -123,9 +212,10 @@ fi
 
 if [ "$MODE" = "coverage" ]; then
   echo
-  if [ ! -f formal_core_total.txt ]; then
+  if [ ! -f "formal_core_total$TAG.txt" ]; then
     echo "ERROR: formal core not computed, see $FORMAL_DIR/vc_formal.log"
     exit 1
   fi
-  python3 "$ROOT/scripts/formal_core_summary.py" "$FORMAL_DIR" | tee "formal_core_summary$SUFFIX.txt"
+  python3 "$ROOT/scripts/formal_core_summary.py" "$FORMAL_DIR" "$TAG" \
+    | tee "formal_core_summary$TAG$SUFFIX.txt"
 fi

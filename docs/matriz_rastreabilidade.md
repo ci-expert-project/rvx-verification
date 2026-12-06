@@ -88,7 +88,7 @@ Regra geral: controle pequeno e cheio de casos de canto vai bem em formal. Datap
 ```
 rvx
 ├── core          traps · interrupts · csrs · counters · bus_protocol · x0 · liveness · isa
-├── bus           addr_decode · unmapped_access · response_mux
+├── bus           addr_decode · unmapped_access · response_mux   (5 requisitos)
 ├── ram           data_integrity · write_strobe · handshake
 ├── mtimer        registers (FRV) · counting · irq
 ├── uart          registers (FRV) · serial_protocol (sim) · irq
@@ -97,7 +97,7 @@ rvx
 └── top           irq_connectivity (CC) · bus_connectivity (CC) · memory_map (FPV)
 ```
 
-Até 13/11/2026, só o `core` tem requisitos atômicos. Os outros módulos têm apenas a estrutura.
+Em 05/12/2026, o `core` (40 requisitos) e o `bus` (5 requisitos) têm requisitos atômicos. Os outros módulos têm apenas a estrutura.
 
 ### Atributos e métrica
 
@@ -169,6 +169,8 @@ firefox urgReport/dashboard.html &
 - Para o relatório em texto, acrescente `-format text` e leia `urgReport/hvp.rvx.txt`.
 - No Verdi: `verdi -cov -plan rvx.hvp -userdata rvx_formal.data &`
 - Modos do `run_formal.sh`: (nenhum) batch, `gui`, `trace <prop> ...`, `coverage` (formal core). Um modo digitado errado, como `coverge`, roda o modo batch sem avisar.
+- `FORMAL_DUT=all ./scripts/run_formal.sh` roda a **regressão formal**: todos os módulos com checker, um depois do outro, com uma tabela de resumo no final. É o comando para atualizar a matriz inteira.
+- `FORMAL_DUT=rvx_bus ./scripts/run_formal.sh` verifica outro módulo (padrão: `rvx_core`). O `rvx_formal.data` junta os relatórios de todos os módulos já verificados (`property_report.rpt` e `property_report_<módulo>.rpt`).
 - Com `VCF_ASSUME_BUG4_FIXED=1 ./scripts/run_formal.sh`, o Bug 4 é excluído por restrição, e os resultados vão para `property_report_bug4fixed.rpt` e `rvx_formal_bug4fixed.data`. O relatório oficial e o `rvx_formal.data` não são alterados.
 - Se o formal falhar no meio (licença, erro de sintaxe), o script mostra `ERROR: formal run did not complete`. O relatório da execução anterior é apagado antes de rodar, para nunca ser confundido com um resultado novo.
 - O `urg` precisa de interface gráfica só para o `firefox`. Num terminal sem `DISPLAY`, use `-format text` ou a extensão Live Preview do VS Code.
@@ -201,7 +203,7 @@ Uso avulso: `./scripts/formal_status_to_hvp.py [<report.rpt> <saída.data> [<pla
 
 ## 7. Status em 05/12/2026
 
-Propriedades: 62 no total (51 asserções e 11 covers), todas ligadas a um requisito. **Nenhum dos 40 requisitos do `core` está sem propriedade.**
+Propriedades do `core`: 62 no total (51 asserções e 11 covers), todas ligadas a um requisito. **Nenhum dos 40 requisitos do `core` está sem propriedade.**
 
 | Execução | Proven | Falsified | Covered |
 | :--- | :--- | :--- | :--- |
@@ -240,6 +242,18 @@ cd synopsys/plan
 urg -full64 -plan rvx.hvp -userdata rvx_formal_bug4fixed.data -report urgReport_bug4fixed
 ```
 
+**`rvx_bus`** (`FORMAL_DUT=rvx_bus ./scripts/run_formal.sh`): 7 asserções e 7 covers, **todas provadas e cobertas**. Os 5 requisitos estão atendidos:
+
+| Requisito | Descrição |
+| :--- | :--- |
+| BUS-DEC-001 | O pedido chega só ao device dono do endereço, e só enquanto o manager pede |
+| BUS-DEC-002 | No máximo um device selecionado por vez |
+| BUS-DEC-003 | Endereço, dado e strobe repassados sem alteração |
+| BUS-UNM-001 | Acesso não mapeado: sem device, resposta no ciclo seguinte com dado 0, sem erro |
+| BUS-MUX-001 | Resposta e dado vêm do device selecionado no pedido anterior |
+
+As provas valem para qualquer mapa de endereços válido (tamanho potência de 2, início alinhado, sem sobreposição). Verificar que o mapa do `rvx.v` é válido fica para o `top` (`memory_map`). Detalhes em [formal_verif.md](formal_verif.md), seção 3.2.
+
 ---
 
 ## 8. Quando o plano está completo
@@ -274,7 +288,7 @@ Métricas que indicam requisito faltando: **formal core / COI** (registradores q
 - Carry de `mcycleh`/`minstreth`.
 - Ausência de X no barramento.
 
-**Outros módulos:** requisitos atômicos e propriedades para `bus` e `ram` (bons primeiros exercícios fora do core), depois CC no top e FRV nos periféricos.
+**Outros módulos:** ~~`bus`~~ (feito em 05/12/2026). Próximo: `ram` (FPV com endereço simbólico), depois CC e mapa de memória no top e FRV nos periféricos.
 
 **Bugs:** validar formalmente as correções sugeridas e reportá-las ao projeto do RVX. Quando os Bugs 2 e 6 forem corrigidos, verificar se a leitura do `minstret` com `csrr` interrompe a contagem: hoje esse caso fica escondido pelo Bug 2.
 

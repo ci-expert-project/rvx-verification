@@ -16,14 +16,16 @@ No `rvx_core`, isso significa que o barramento (`read_data`, `read_response`, `w
 
 ```text
 rvx-verification/
-├── dut/rvx/hardware/rvx_core.v      # RTL do núcleo (submódulo, não é alterado)
+├── dut/rvx/hardware/                # RTL do RVX (submódulo, não é alterado)
 └── synopsys/formal/
     ├── rvx_core_sva.sv              # Checker SVA + bind em rvx_core
-    ├── rvx_core_formal.f            # Filelist (RTL + SVA)
-    └── run_vc_formal.tcl            # Script do VC Formal
+    ├── rvx_core_formal.f            # Filelist do rvx_core (RTL + SVA)
+    ├── rvx_bus_sva.sv               # Checker SVA + bind em rvx_bus
+    ├── rvx_bus_formal.f             # Filelist do rvx_bus (RTL + SVA + NUM_DEVICES = 5)
+    └── run_vc_formal.tcl            # Script do VC Formal (qualquer módulo)
 ```
 
-O checker é ligado ao núcleo via `bind rvx_core rvx_core_sva u_rvx_core_sva (.*);`, então ele enxerga sinais internos (`take_trap`, `csr_mepc`, ...) sem modificar o RTL do DUT.
+Cada checker é ligado ao seu módulo via `bind <módulo> <módulo>_sva u_<módulo>_sva (.*);`, então ele enxerga sinais internos (`take_trap`, `csr_mepc`, ...) sem modificar o RTL do DUT. Para verificar um módulo novo, basta criar o `<módulo>_sva.sv` com esse `bind` e o `<módulo>_formal.f`.
 
 O testbench de simulação (`synopsys/tb/*.sv`) **não** entra no fluxo formal: ele contém `initial`, atrasos e modelos de memória que não são sintetizáveis.
 
@@ -80,6 +82,25 @@ Conclusões:
 
 ---
 
+### 3.2 `rvx_bus` (05/12/2026)
+
+O checker `rvx_bus_sva.sv` verifica o barramento sozinho, com 5 devices (como no `rvx.v`). O mapa de endereços (`device_start_address`, `device_region_size`) fica **livre**, restrito só às regras de que o decodificador precisa: tamanho potência de 2, início alinhado ao tamanho e regiões sem sobreposição (`asm_size_pow2`, `asm_start_aligned`, `asm_no_overlap`, `asm_map_stable`). Assim, a prova vale para qualquer mapa válido. Se o mapa do `rvx.v` é válido é um requisito do top (`top/memory_map`).
+
+O modelo de referência decodifica por **faixa** (`endereço − início < tamanho`), enquanto o RTL usa **máscara** (`endereço & ~(tamanho − 1) == início`). As duas formas só concordam quando as regras do mapa valem.
+
+| Propriedade | O que verifica | Status |
+| :--- | :--- | :--- |
+| `ast_bus_select_read`, `ast_bus_select_write` | o pedido chega só ao device dono do endereço, e só enquanto o manager pede | **proven** |
+| `ast_bus_select_onehot` | no máximo um device selecionado por vez | **proven** |
+| `ast_bus_passthrough` | endereço, dado e strobe chegam aos devices sem alteração | **proven** |
+| `ast_bus_unmapped_read`, `ast_bus_unmapped_write` | acesso não mapeado: resposta no ciclo seguinte, com dado 0 e sem erro | **proven** |
+| `ast_bus_route_response` | resposta e dado vêm do device selecionado no ciclo anterior | **proven** |
+| 7 covers `cov_bus_*` | primeiro e último device, escrita, acesso não mapeado, troca de device, espera | **covered** |
+
+**Teste do próprio checker:** para confirmar que ele não passa por ser fraco, quatro bugs foram injetados numa cópia do RTL (máscara errada, resposta 0 em acesso não mapeado, device selecionado não guardado em escritas, bit do strobe perdido). Todos os quatro foram detectados.
+
+O comportamento em acesso não mapeado (responder 0 sem gerar *access fault*) é uma **decisão de projeto** do RVX, não uma exigência da spec RISC-V. A asserção documenta esse comportamento: se o RVX passar a gerar *access fault*, ela precisa mudar.
+
 ## 4. Como Executar
 
 No CADMICRO, a partir da raiz do repositório:
@@ -90,6 +111,22 @@ No CADMICRO, a partir da raiz do repositório:
 ```
 
 O script grava o relatório em `synopsys/formal/property_report.rpt` e converte o status de cada propriedade para `synopsys/plan/rvx_formal.data`, que o Verdi Planner usa para a matriz de rastreabilidade. Ele também avisa se alguma propriedade não está ligada a um requisito, ou se o plano cita uma propriedade que não existe.
+
+### Outros módulos
+
+```bash
+FORMAL_DUT=rvx_bus ./scripts/run_formal.sh
+```
+
+**Regressão formal (todos os módulos):**
+
+```bash
+FORMAL_DUT=all ./scripts/run_formal.sh            # ou: ... run_formal.sh coverage
+```
+
+Roda cada módulo que tem um `<módulo>_formal.f` em `synopsys/formal`, um depois do outro (o `rvx_core` primeiro), e mostra no final uma tabela com proven, falsified, covered e uncoverable de cada módulo. Um checker novo entra na regressão assim que o seu filelist é criado. Leva o tempo do `rvx_core` (~15 minutos) mais o dos outros módulos. Os modos `trace` e `gui` não fazem sentido para todos os módulos de uma vez, então só funcionam com um módulo.
+
+`FORMAL_DUT` escolhe o módulo (padrão: `rvx_core`). O relatório vai para `property_report_<módulo>.rpt` (ex.: `property_report_rvx_bus.rpt`), e os modos `trace`, `coverage` e `gui` funcionam do mesmo jeito. O `rvx_formal.data` do plano junta o relatório do `rvx_core` com o de todos os outros módulos já verificados, para a matriz mostrar todos. O `rvx_bus` leva poucos segundos.
 
 ### Execução com o Bug 4 excluído
 
@@ -174,4 +211,5 @@ Na GUI, clique com o botão direito na propriedade *falsified* e escolha **View 
 - ~~Propriedades do protocolo de barramento~~ (feito).
 - Validar formalmente as correções sugeridas para os 7 bugs e reportá-las ao projeto do RVX.
 - Requisitos do core ainda sem propriedade: valores de reset (PC, `mstatus.MIE`, `misa`), modo *vectored* e campos WARL do `mtvec`, carry de `mcycleh`/`minstreth`, ausência de X no barramento.
-- Estender a verificação formal aos outros módulos: `rvx_bus` e `rvx_ram` (FPV), conectividade do `rvx` (app CC) e registradores dos periféricos (app FRV).
+- ~~`rvx_bus` (FPV)~~ (feito em 05/12/2026, tudo provado).
+- Estender a verificação formal aos outros módulos: `rvx_ram` (FPV, com endereço simbólico), conectividade e mapa de memória do `rvx` (app CC e FPV) e registradores dos periféricos (app FRV).

@@ -7,10 +7,11 @@ engines needed for the proof. The union over all proven properties shows
 which part of the DUT state is actually checked by the assertions; registers
 outside it are not verified by any proof.
 
-  ./scripts/formal_core_summary.py synopsys/formal
+  ./scripts/formal_core_summary.py synopsys/formal [<tag>]
 
-Reads formal_core.rpt, formal_core_uncovered.txt and formal_core_total.txt,
-written by run_vc_formal.tcl when VCF_FORMAL_CORE is set.
+Reads formal_core<tag>.rpt, formal_core_uncovered<tag>.txt and
+formal_core_total<tag>.txt, written by run_vc_formal.tcl when VCF_FORMAL_CORE is
+set (tag is empty for rvx_core, _<dut> for the other modules).
 """
 
 import collections
@@ -18,8 +19,8 @@ import os
 import re
 import sys
 
-# Registers of the bound SVA checker are not part of the DUT
-CHECKER_INSTANCE = "u_rvx_core_sva."
+# Registers of the bound SVA checker (u_<dut>_sva) are not part of the DUT
+CHECKER_RE = re.compile(r"\bu_\w+_sva\.")
 
 
 def covered_bits(rpt_path):
@@ -35,18 +36,19 @@ def covered_bits(rpt_path):
             if not s or s.startswith("#") or ":" in s:
                 in_regs = False
                 continue
-            if in_regs and CHECKER_INSTANCE not in s:
+            if in_regs and not CHECKER_RE.search(s):
                 bits.add(s)
     return bits
 
 
 def main():
     d = sys.argv[1] if len(sys.argv) > 1 else "."
-    bits = covered_bits(os.path.join(d, "formal_core.rpt"))
-    with open(os.path.join(d, "formal_core_uncovered.txt")) as f:
+    tag = sys.argv[2] if len(sys.argv) > 2 else ""
+    bits = covered_bits(os.path.join(d, "formal_core%s.rpt" % tag))
+    with open(os.path.join(d, "formal_core_uncovered%s.txt" % tag)) as f:
         uncovered = sorted(l.strip() for l in f
-                           if l.strip() and CHECKER_INSTANCE not in l)
-    with open(os.path.join(d, "formal_core_total.txt")) as f:
+                           if l.strip() and not CHECKER_RE.search(l))
+    with open(os.path.join(d, "formal_core_total%s.txt" % tag)) as f:
         total = int(f.read().strip())
 
     # Strip every trailing index: csr_mepc[3] and integer_file[10][3] (array)

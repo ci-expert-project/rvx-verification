@@ -13,6 +13,11 @@ synopsys/plan/rvx.hvp:
 
   ./scripts/formal_status_to_hvp.py                       # default paths
   ./scripts/formal_status_to_hvp.py <report.rpt> <out.data> [<plan.hvp>]
+  ./scripts/formal_status_to_hvp.py <a.rpt>,<b.rpt> <out.data> [<plan.hvp>]
+
+Several reports (one per verified module) can be given, separated by commas;
+their properties are joined in one data file. Properties are keyed by their
+short name, so two modules must not use the same name: a clash is reported.
 
 A proven assertion whose antecedent can never happen is reported as 'vacuous'
 (it proves nothing). Assumptions ('constrained') are not requirements and are
@@ -87,9 +92,15 @@ def main():
     data = args[1] if len(args) > 1 else DEFAULT_DATA
     plan = args[2] if len(args) > 2 else (DEFAULT_PLAN if not args else None)
 
-    status = read_report(report)
-    if not status:
-        sys.exit("ERROR: no properties found in %s" % report)
+    status = {}
+    for rpt in report.split(","):
+        part = read_report(rpt)
+        if not part:
+            sys.exit("ERROR: no properties found in %s" % rpt)
+        for name in sorted(set(part) & set(status)):
+            print("WARNING: %s appears in more than one report; the status from %s is used"
+                  % (name, os.path.basename(rpt)), file=sys.stderr)
+        status.update(part)
 
     with open(data, "w") as f:
         f.write("HVP metric = formal\n")

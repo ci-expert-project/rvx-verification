@@ -440,22 +440,70 @@ plan rvx;
     spec_ref = "Doc RVX";
     method   = "formal-FPV";
 
+    // As provas valem para qualquer mapa de endereços válido: tamanho potência
+    // de 2, início alinhado ao tamanho e regiões sem sobreposição (assumptions
+    // do checker rvx_bus_sva). Se o mapa do rvx.v é válido: top/memory_map.
+
     // Endereço seleciona o device certo (máscara potência de 2, sem sobreposição)
     feature addr_decode;
       spec_ref = "Doc RVX; rvx_bus.v";
       method   = "formal-FPV";
+
+      feature BUS_DEC_001;
+        req_id      = "BUS-DEC-001";
+        description = "Leitura/escrita num endereço da região do device i ativa só o request do device i, e só enquanto o manager pede";
+        measure formal st;
+          source = "ast_bus_select_read", "ast_bus_select_write",
+                   "cov_bus_read_first_device", "cov_bus_read_last_device",
+                   "cov_bus_write_device";
+        endmeasure
+      endfeature
+
+      feature BUS_DEC_002;
+        req_id      = "BUS-DEC-002";
+        description = "No máximo um device é selecionado por vez";
+        measure formal st;
+          source = "ast_bus_select_onehot";
+        endmeasure
+      endfeature
+
+      feature BUS_DEC_003;
+        req_id      = "BUS-DEC-003";
+        description = "Endereço, dado de escrita e strobe chegam aos devices sem alteração";
+        measure formal st;
+          source = "ast_bus_passthrough";
+        endmeasure
+      endfeature
     endfeature
 
     // Endereço não mapeado: responde 0 sem fault (decisão de projeto)
     feature unmapped_access;
       spec_ref = "Doc RVX; rvx_bus.v";
       method   = "formal-FPV";
+
+      feature BUS_UNM_001;
+        req_id      = "BUS-UNM-001";
+        description = "Acesso fora de todas as regiões não chega a nenhum device; o bus responde no ciclo seguinte com response = 1 e dado 0, sem erro (a escrita é descartada)";
+        spec_ref    = "rvx_bus.v (decisão de projeto: sem access fault)";
+        measure formal st;
+          source = "ast_bus_unmapped_read", "ast_bus_unmapped_write",
+                   "cov_bus_unmapped_read", "cov_bus_unmapped_write";
+        endmeasure
+      endfeature
     endfeature
 
     // Resposta/dado do device selecionado volta ao manager
     feature response_mux;
       spec_ref = "Doc RVX; rvx_bus.v";
       method   = "formal-FPV";
+
+      feature BUS_MUX_001;
+        req_id      = "BUS-MUX-001";
+        description = "Resposta e dado lido vêm do device selecionado pelo pedido do ciclo anterior; sem pedido, o bus responde sozinho (response = 1, dado 0)";
+        measure formal st;
+          source = "ast_bus_route_response", "cov_bus_switch_device", "cov_bus_wait_state";
+        endmeasure
+      endfeature
     endfeature
   endfeature
 
