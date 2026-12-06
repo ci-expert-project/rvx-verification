@@ -88,7 +88,7 @@ Regra geral: controle pequeno e cheio de casos de canto vai bem em formal. Datap
 ```
 rvx
 ├── core          traps · interrupts · csrs · counters · bus_protocol · x0 · liveness · isa
-├── bus           addr_decode · unmapped_access · response_mux   (5 requisitos)
+├── bus           addr_decode · unmapped_access · response_mux
 ├── ram           data_integrity · write_strobe · handshake
 ├── mtimer        registers (FRV) · counting · irq
 ├── uart          registers (FRV) · serial_protocol (sim) · irq
@@ -97,7 +97,7 @@ rvx
 └── top           irq_connectivity (CC) · bus_connectivity (CC) · memory_map (FPV)
 ```
 
-Em 05/12/2026, o `core` (40 requisitos) e o `bus` (5 requisitos) têm requisitos atômicos. Os outros módulos têm apenas a estrutura.
+Em 05/12/2026, todos os módulos têm requisitos atômicos: 67 no total (core 40, bus 5, ram 4, mtimer 4, uart 4, spi 4, gpio 2, top 4).
 
 ### Atributos e métrica
 
@@ -252,7 +252,23 @@ urg -full64 -plan rvx.hvp -userdata rvx_formal_bug4fixed.data -report urgReport_
 | BUS-UNM-001 | Acesso não mapeado: sem device, resposta no ciclo seguinte com dado 0, sem erro |
 | BUS-MUX-001 | Resposta e dado vêm do device selecionado no pedido anterior |
 
-As provas valem para qualquer mapa de endereços válido (tamanho potência de 2, início alinhado, sem sobreposição). Verificar que o mapa do `rvx.v` é válido fica para o `top` (`memory_map`). Detalhes em [formal_verif.md](formal_verif.md), seção 3.2.
+As provas valem para qualquer mapa de endereços válido (tamanho potência de 2, início alinhado, sem sobreposição). Que o mapa do `rvx.v` é válido foi provado no `top` (`memory_map`). Detalhes em [formal_verif.md](formal_verif.md), seção 3.2.
+
+**Todos os módulos** (`FORMAL_DUT=all ./scripts/run_formal.sh`), requisitos no RTL real:
+
+| Módulo | Requisitos | Atendidos | Com falha | Causa das falhas |
+| :--- | :--- | :--- | :--- | :--- |
+| core | 40 | 17 | 23 | Bugs 1 a 7 (30 atendidos com o Bug 4 excluído) |
+| bus | 5 | 5 | 0 | – |
+| ram | 4 | 4 | 0 | – |
+| mtimer | 4 | 1 | 3 | Bug 8: escrita em `mtime` com o timer parado altera a outra metade |
+| uart | 4 | 4 | 0 | – |
+| spi | 4 | 3 | 1 | Bug 9: escrita de `CPOL`/`CPHA` corrompe o byte recebido |
+| gpio | 2 | 2 | 0 | – |
+| top | 4 | 3 | 1 | Bug 10: CSR `time` ligado em 0, não no `mtime` |
+| **Total** | **67** | **39** | **28** | |
+
+Propriedades: 161 (51 do core, 69 dos outros módulos e 41 covers), todas ligadas a um requisito. Detalhes, parâmetros reduzidos e observações de projeto em [formal_verif.md](formal_verif.md), seção 3.3.
 
 ---
 
@@ -288,7 +304,7 @@ Métricas que indicam requisito faltando: **formal core / COI** (registradores q
 - Carry de `mcycleh`/`minstreth`.
 - Ausência de X no barramento.
 
-**Outros módulos:** ~~`bus`~~ (feito em 05/12/2026). Próximo: `ram` (FPV com endereço simbólico), depois CC e mapa de memória no top e FRV nos periféricos.
+**Outros módulos:** ~~bus, ram, mtimer, uart, spi, gpio e top~~ (feitos em 05/12/2026, com FPV). Falta verificar a recepção da UART e do SPI com sinais arbitrários (hoje só com loopback).
 
 **Bugs:** validar formalmente as correções sugeridas e reportá-las ao projeto do RVX. Quando os Bugs 2 e 6 forem corrigidos, verificar se a leitura do `minstret` com `csrr` interrompe a contagem: hoje esse caso fica escondido pelo Bug 2.
 

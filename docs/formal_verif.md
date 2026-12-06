@@ -22,6 +22,12 @@ rvx-verification/
     ├── rvx_core_formal.f            # Filelist do rvx_core (RTL + SVA)
     ├── rvx_bus_sva.sv               # Checker SVA + bind em rvx_bus
     ├── rvx_bus_formal.f             # Filelist do rvx_bus (RTL + SVA + NUM_DEVICES = 5)
+    ├── rvx_ram_sva.sv / _formal.f   # RAM (MEMORY_SIZE = 64 no formal)
+    ├── rvx_mtimer_sva.sv / _formal.f
+    ├── rvx_gpio_sva.sv / _formal.f  # GPIO (GPIO_WIDTH = 8 no formal)
+    ├── rvx_uart_sva.sv / _formal.f  # UART (4 ciclos por bit no formal)
+    ├── rvx_spi_sva.sv / _formal.f   # SPI (2 chip selects no formal)
+    ├── rvx_sva.sv / rvx_formal.f    # Top: conectividade e mapa (MEMORY_SIZE = 64)
     └── run_vc_formal.tcl            # Script do VC Formal (qualquer módulo)
 ```
 
@@ -100,6 +106,47 @@ O modelo de referência decodifica por **faixa** (`endereço − início < taman
 **Teste do próprio checker:** para confirmar que ele não passa por ser fraco, quatro bugs foram injetados numa cópia do RTL (máscara errada, resposta 0 em acesso não mapeado, device selecionado não guardado em escritas, bit do strobe perdido). Todos os quatro foram detectados.
 
 O comportamento em acesso não mapeado (responder 0 sem gerar *access fault*) é uma **decisão de projeto** do RVX, não uma exigência da spec RISC-V. A asserção documenta esse comportamento: se o RVX passar a gerar *access fault*, ela precisa mudar.
+
+### 3.3 Periféricos e top (05/12/2026)
+
+Mesma abordagem do `rvx_bus`: cada checker tem um **modelo de referência** dos registradores, atualizado só pelas escritas do barramento, e compara esse modelo com os registradores do RTL, com os pinos e com as leituras do barramento. Tudo é feito com o app FPV (SVA). Os apps CC e FRV, previstos no plano, não foram usados, porque a licença do CADMICRO só tem as features legadas do VC Formal.
+
+| Módulo | Asserções | Covers | Resultado | Parâmetros e restrições do formal |
+| :--- | :--- | :--- | :--- | :--- |
+| `rvx_ram` | 6 | 4 | **todas provadas** | `MEMORY_SIZE = 64` (com 8 KB, a prova de integridade não termina em 15 min); endereço simbólico com cópia byte a byte |
+| `rvx_mtimer` | 13 | 5 | 8 provadas, **5 falham (Bug 8)** | – |
+| `rvx_gpio` | 7 | 4 | **todas provadas** | `GPIO_WIDTH = 8` (o `rvx.v` usa 1) |
+| `rvx_uart` | 12 | 4 | **todas provadas** | 4 ciclos por bit (`CLOCK_FREQUENCY = 8`, `UART_BAUD_RATE = 2`); recepção com loopback (`uart_rx = uart_tx`) |
+| `rvx_spi` | 10 | 6 | 9 provadas, **1 falha (Bug 9)** | 2 chip selects; recepção com loopback (`poci = pico`); configuração não escrita durante uma transferência (nem com uma pendente) |
+| `rvx` (top) | 14 | 0 | 13 provadas, **1 falha (Bug 10)** | `MEMORY_SIZE = 64`; só o checker do top, sem os dos submódulos |
+
+Os parâmetros reduzidos não mudam a lógica verificada (ela não depende do tamanho da memória, do divisor de baud nem da largura do GPIO), só deixam a prova viável.
+
+**O que foi provado:**
+
+- **`rvx_ram`:** a leitura devolve o último valor escrito, para qualquer endereço; só os bytes do strobe mudam; leitura fora da memória devolve 0; resposta em exatamente 1 ciclo.
+- **`rvx_gpio`:** OE, OUT, CLR e SET; os pinos refletem os registradores; leituras.
+- **`rvx_uart`:** o quadro de TX bit a bit (start, 8 bits LSB primeiro, stop), escrita ignorada com o transmissor ocupado, READY, recepção de um quadro válido, interrupção mantida até ser reconhecida ou até a leitura de RDATA.
+- **`rvx_spi`:** registradores, chip selects, e **os 8 bits de cada transferência, MSB primeiro, nos 4 modos SPI**, com exatamente 8 bordas de amostragem.
+- **Top:** todas as ligações de interrupção e de barramento (core ↔ bus ↔ 5 devices), clock e reset, e o mapa de endereços (segue as regras do decodificador e bate com o `docs/hardware.md`).
+
+**Bugs encontrados** (numeração continuando a do relatório semanal, a confirmar):
+
+| # | Módulo | Bug | Contra-exemplo |
+| :--- | :--- | :--- | :--- |
+| 8 | `rvx_mtimer` | Com o timer parado (`CR.EN = 0`), escrever numa metade do `mtime` altera a outra: escrever `MTIMEH` incrementa a metade baixa, e escrever `MTIMEL` propaga um carry para a alta. O RTL usa `mtime + 1` nas escritas mesmo com o timer parado. Consequências: `mtime` errado, leitura errada e interrupção indevida | `mtime = 0`, `EN = 0`, escrita de 0 em `MTIMEH` → `mtime = 1` |
+| 9 | `rvx_spi` | Escrever `CPOL` ou `CPHA` com o SPI parado corrompe o byte recebido (`RDATA`): o `rx_reg` usa como clock um sinal derivado (`clk_edge`), que muda com `CPOL`/`CPHA` e gera uma borda falsa | byte `0xF1` recebido corretamente; escrita de `CPHA = 1`; `RDATA` passa a `0xE3` |
+| 10 | `rvx` (top) | Os CSRs `time`/`timeh` sempre leem 0: o `rvx.v` liga o `real_time_clock` do core em `64'b0`, em vez do `mtime` do `mtimer`, contrariando a Zicntr (`time` é uma cópia somente leitura do `mtime`) | `mtime ≠ 0` e `real_time_clock = 0` |
+
+**Teste dos checkers:** bugs injetados de propósito numa cópia do RTL foram todos detectados (RAM: strobe trocado; GPIO: SET sobrescrevendo OUT; UART: stop bit em 0; bus: 4 bugs).
+
+**Observações de projeto (não falham asserções):**
+
+- **`rvx_ram`:** a escrita não verifica o limite da memória. Pela semântica do Verilog, escrita fora do array é ignorada, e é isso que o formal verifica. Mas o RTL marca os bits altos do endereço como não usados, então na **síntese** uma escrita fora do limite pode cair dentro da memória (*aliasing*). No SoC isso não acontece, porque o bus só envia à RAM endereços dentro da região dela.
+- **`rvx_ram`, `rvx_uart`:** ignoram pedidos no primeiro ciclo depois do reset (`reset_internal` = `reset | reset_reg`).
+- **`rvx_spi`:** o BUSY não reflete uma transferência pendente no ciclo logo depois da escrita em `WDATA`. Na prática o core não lê o BUSY tão cedo.
+- **`rvx_uart`:** com um byte recebido e ainda não lido, o receptor fica parado e perde os bytes seguintes, sem indicar *overrun*. O stop bit não é verificado (sem erro de *framing*). A recepção só foi verificada com quadros válidos (loopback).
+- **`rvx_mtimer`:** a leitura de um endereço sem registrador devolve o último valor lido, não 0. Escritas parciais ou desalinhadas são ignoradas sem aviso.
 
 ## 4. Como Executar
 
@@ -211,5 +258,6 @@ Na GUI, clique com o botão direito na propriedade *falsified* e escolha **View 
 - ~~Propriedades do protocolo de barramento~~ (feito).
 - Validar formalmente as correções sugeridas para os 7 bugs e reportá-las ao projeto do RVX.
 - Requisitos do core ainda sem propriedade: valores de reset (PC, `mstatus.MIE`, `misa`), modo *vectored* e campos WARL do `mtvec`, carry de `mcycleh`/`minstreth`, ausência de X no barramento.
-- ~~`rvx_bus` (FPV)~~ (feito em 05/12/2026, tudo provado).
-- Estender a verificação formal aos outros módulos: `rvx_ram` (FPV, com endereço simbólico), conectividade e mapa de memória do `rvx` (app CC e FPV) e registradores dos periféricos (app FRV).
+- ~~`rvx_bus`, `rvx_ram`, `rvx_mtimer`, `rvx_gpio`, `rvx_uart`, `rvx_spi` e top~~ (feito em 05/12/2026, com FPV).
+- Validar as correções dos Bugs 8, 9 e 10 junto com as do core.
+- Recepção da UART e do SPI com sinais arbitrários (ruído, quadros malformados), além do loopback.

@@ -209,7 +209,7 @@ if (current_state == STATE_OPERATING && !load_pending && !store_pending && !take
 
 ## 7. Bugs encontrados até 05/12/2026
 
-Numeração do relatório semanal. As análises dos Bugs 5, 6 e 7 estão em [triagem_casos_pendentes.md](triagem_casos_pendentes.md).
+Numeração do relatório semanal (Bugs 8 a 10: periféricos e top, a confirmar no relatório). As análises dos Bugs 5, 6 e 7 estão em [triagem_casos_pendentes.md](triagem_casos_pendentes.md).
 
 | # | Bug | Propriedades que detectam | Correção sugerida |
 | :--- | :--- | :--- | :--- |
@@ -220,6 +220,9 @@ Numeração do relatório semanal. As análises dos Bugs 5, 6 e 7 estão em [tri
 | 5 | Escrita em CSR somente leitura não gera exceção | `ast_ro_csr_write_illegal` | marcar como ilegal: CSR com `[11:10] = 11` **e** instrução que escreve |
 | 6 | O `minstret` conta loads e stores duas vezes | `ast_minstret_no_count_while_waiting` | contar só no commit (seção 6) |
 | 7 | Acesso (leitura ou escrita) a CSR inexistente não gera exceção | `ast_csr_nonexistent_illegal` | mesma lógica do Bug 5, verificando se o CSR existe |
+| 8 | `rvx_mtimer`: com o timer parado (`CR.EN = 0`), escrever `MTIMEH` incrementa a metade baixa do `mtime`, e escrever `MTIMEL` propaga carry para a alta | `ast_mtimer_stopped_write_high`, `_write_low`, `ast_mtimer_mtime`, `ast_mtimer_irq`, `ast_mtimer_read` | usar `mtime + 1` só com `cr_en`; com o timer parado, manter a outra metade |
+| 9 | `rvx_spi`: escrever `CPOL`/`CPHA` com o SPI parado corrompe o byte recebido (`rx_reg` usa o clock derivado `clk_edge`, que gera borda falsa) | `ast_spi_rx_loopback` | amostrar o `poci` no clock do sistema, numa borda calculada pela máquina de estados, em vez de usar `clk_edge` como clock |
+| 10 | `rvx` (top): CSRs `time`/`timeh` sempre leem 0, porque o `real_time_clock` do core está ligado em `64'b0` em vez do `mtime` | `ast_top_time_is_mtime` | ligar o `mtime` do `rvx_mtimer` ao `real_time_clock` do core |
 
 **Resultado do formal (51 asserções e 11 covers):**
 
@@ -236,7 +239,7 @@ Com o Bug 4 excluído, passam a ser provados: o `mcause` de todas as exceções 
 
 - As 8 falhas `misalign-*` **são esperadas**: o RVX não implementa a extensão C, e as assinaturas de referência assumem IALIGN = 16. A regressão está **54/54 dentro do esperado** pelo projeto do RVX.
 - Nos testes `misalign-*`, que não usam interrupções, o trap (`mepc`, `mcause`, `mtval`, desvio para `mtvec` e `mret`) funciona corretamente. A hipótese original de `mepc` adiantado em +8 está **descartada**.
-- A verificação formal encontrou **7 bugs** (seção 7). Os Bugs 1 e 2 aparecem nos próprios testes `misalign-*`. Os demais exigem interrupções, `halt`, latência variável de memória ou instruções de CSR que a regressão de simulação não exercita.
+- A verificação formal encontrou **10 bugs** (seção 7): 7 no core e 3 nos periféricos e no top. No core, os Bugs 1 e 2 aparecem nos próprios testes `misalign-*`, e os demais exigem interrupções, `halt`, latência variável de memória ou instruções de CSR que a regressão de simulação não exercita.
 
 **Próximos passos:**
 

@@ -188,7 +188,8 @@ echo "Full report: $FORMAL_DIR/$REPORT"
 # Verdi Planner user data: the rvx_core report (official, or the Bug 4 hidden
 # one) plus the report of every other module already verified
 REPORTS="$FORMAL_DIR/property_report$SUFFIX.rpt"
-for R in "$FORMAL_DIR"/property_report_rvx_*.rpt; do
+for R in "$FORMAL_DIR"/property_report_*.rpt; do
+  case "$R" in *_bug4fixed.rpt) continue ;; esac
   [ -f "$R" ] && REPORTS="$REPORTS,$R"
 done
 echo
