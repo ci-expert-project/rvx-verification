@@ -18,6 +18,10 @@
 #                                              # formal regression: every module that
 #                                              # has a <dut>_formal.f, one after the
 #                                              # other (rvx_core first), then a summary
+#
+#   RVX_VARIANT=fork ./scripts/run_formal.sh
+#                                              # use the separate DUT copy at
+#                                              # dut/rvx-fork; reports are suffixed _fork
 #                                              # table. A new checker joins it as soon
 #                                              # as its filelist exists
 #
@@ -45,6 +49,16 @@ MODE="${1:-batch}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 FORMAL_DIR="$ROOT/synopsys/formal"
 DUT="${FORMAL_DUT:-rvx_core}"
+RVX_VARIANT="${RVX_VARIANT:-original}"
+
+case "$RVX_VARIANT" in
+  original) VARIANT_SUFFIX="" ;;
+  fork) VARIANT_SUFFIX="_fork" ;;
+  *)
+    echo "ERROR: RVX_VARIANT must be 'original' or 'fork' (got '$RVX_VARIANT')"
+    exit 1
+    ;;
+esac
 
 # ------------------------------------------------------------------------------
 # Formal regression: run every module, then summarize
@@ -65,7 +79,7 @@ if [ "$DUT" = "all" ]; then
   FAILED_RUNS=""
   for D in $DUTS; do
     echo
-    FORMAL_DUT="$D" "$0" "$MODE" || FAILED_RUNS="$FAILED_RUNS $D"
+    RVX_VARIANT="$RVX_VARIANT" FORMAL_DUT="$D" "$0" "$MODE" || FAILED_RUNS="$FAILED_RUNS $D"
   done
 
   # "- # proven : 23" -> 23 (first Summary block of the report)
@@ -82,9 +96,9 @@ if [ "$DUT" = "all" ]; then
   printf "%-12s %8s %10s %8s %12s  %s\n" "Module" "Proven" "Falsified" "Covered" "Uncoverable" "Report"
   for D in $DUTS; do
     if [ "$D" = "rvx_core" ]; then
-      R="property_report${VCF_ASSUME_BUG4_FIXED:+_bug4fixed}.rpt"
+      R="property_report${VARIANT_SUFFIX}${VCF_ASSUME_BUG4_FIXED:+_bug4fixed}.rpt"
     else
-      R="property_report_$D.rpt"
+      R="property_report_$D${VARIANT_SUFFIX}.rpt"
     fi
     P="$FORMAL_DIR/$R"
     if [ ! -f "$P" ]; then
@@ -112,8 +126,9 @@ else
 fi
 CEX_SIGNALS="${CEX_SIGNALS:-$DEFAULT_SIGNALS}"
 
-if [ ! -f "$FORMAL_DIR/${DUT}_formal.f" ]; then
-  echo "ERROR: no filelist for '$DUT' ($FORMAL_DIR/${DUT}_formal.f)"
+FILELIST="${DUT}_formal${VARIANT_SUFFIX}.f"
+if [ ! -f "$FORMAL_DIR/$FILELIST" ]; then
+  echo "ERROR: no filelist for '$DUT' ($FORMAL_DIR/$FILELIST)"
   exit 1
 fi
 
@@ -131,11 +146,18 @@ elif [ -n "$VCF_ASSUME_BUG4_FIXED" ]; then
   SUFFIX="_bug4fixed"
 fi
 REPORT="property_report$TAG$SUFFIX.rpt"
-PLAN_DATA="$ROOT/synopsys/plan/rvx_formal$SUFFIX.data"
+if [ -n "$VARIANT_SUFFIX" ]; then
+  REPORT="property_report$TAG$VARIANT_SUFFIX$SUFFIX.rpt"
+  TAG="${TAG}${VARIANT_SUFFIX}"
+fi
+PLAN_DATA="$ROOT/synopsys/plan/rvx_formal$VARIANT_SUFFIX$SUFFIX.data"
+TRACE_DIR="traces$VARIANT_SUFFIX"
 
 export VCF_DUT="$DUT"
+export VCF_FILELIST="$FILELIST"
 export VCF_REPORT="$REPORT"
 export VCF_TAG="$TAG"
+export VCF_TRACE_DIR="$TRACE_DIR"
 
 module load vc_formal
 
@@ -174,11 +196,12 @@ fi
 # Remove the previous report, so a failed run is never mistaken for a new result
 rm -f "$REPORT"
 
-vc_static_shell -fml_ultra -f run_vc_formal.tcl > vc_formal.log 2>&1 || true
+VC_FORMAL_LOG="vc_formal${VARIANT_SUFFIX}.log"
+vc_static_shell -fml_ultra -f run_vc_formal.tcl > "$VC_FORMAL_LOG" 2>&1 || true
 
 if [ ! -f "$REPORT" ]; then
-  echo "ERROR: formal run did not complete, see $FORMAL_DIR/vc_formal.log"
-  grep -E "^\[Error\]|^Error" vc_formal.log | head -5
+  echo "ERROR: formal run did not complete, see $FORMAL_DIR/$VC_FORMAL_LOG"
+  grep -E "^\[Error\]|^Error" "$VC_FORMAL_LOG" | head -5
   exit 1
 fi
 sed -n '/Property List/,$p' "$REPORT" | grep -E "^\s+\[ *[0-9]+\]"
@@ -187,11 +210,18 @@ echo "Full report: $FORMAL_DIR/$REPORT"
 
 # Verdi Planner user data: the rvx_core report (official, or the Bug 4 hidden
 # one) plus the report of every other module already verified
-REPORTS="$FORMAL_DIR/property_report$SUFFIX.rpt"
-for R in "$FORMAL_DIR"/property_report_*.rpt; do
-  case "$R" in *_bug4fixed.rpt) continue ;; esac
-  [ -f "$R" ] && REPORTS="$REPORTS,$R"
-done
+if [ -n "$VARIANT_SUFFIX" ]; then
+  REPORTS="$FORMAL_DIR/property_report${VARIANT_SUFFIX}${SUFFIX}.rpt"
+  for R in "$FORMAL_DIR"/property_report_*"${VARIANT_SUFFIX}".rpt; do
+    [ -f "$R" ] && REPORTS="$REPORTS,$R"
+  done
+else
+  REPORTS="$FORMAL_DIR/property_report$SUFFIX.rpt"
+  for R in "$FORMAL_DIR"/property_report_*.rpt; do
+    case "$R" in *_bug4fixed.rpt) continue ;; esac
+    [ -f "$R" ] && REPORTS="$REPORTS,$R"
+  done
+fi
 echo
 python3 "$ROOT/scripts/formal_status_to_hvp.py" "$REPORTS" "$PLAN_DATA" \
   "$ROOT/synopsys/plan/rvx.hvp"
@@ -201,20 +231,20 @@ if [ "$MODE" = "trace" ]; then
   for PROP in $VCF_TRACE_PROPS; do
     echo
     echo "=== Counterexample: $PROP"
-    if [ ! -f "traces/$PROP.fsdb" ]; then
+    if [ ! -f "$TRACE_DIR/$PROP.fsdb" ]; then
       echo "No trace saved (property not falsified?)"
       continue
     fi
-    fsdb2vcd "traces/$PROP.fsdb" -o "traces/$PROP.vcd" > /dev/null 2>&1
-    python3 "$ROOT/scripts/cex_table.py" "traces/$PROP.vcd" $CEX_SIGNALS
-    echo "FSDB (open in Verdi): $FORMAL_DIR/traces/$PROP.fsdb"
+    fsdb2vcd "$TRACE_DIR/$PROP.fsdb" -o "$TRACE_DIR/$PROP.vcd" > /dev/null 2>&1
+    python3 "$ROOT/scripts/cex_table.py" "$TRACE_DIR/$PROP.vcd" $CEX_SIGNALS
+    echo "FSDB (open in Verdi): $FORMAL_DIR/$TRACE_DIR/$PROP.fsdb"
   done
 fi
 
 if [ "$MODE" = "coverage" ]; then
   echo
   if [ ! -f "formal_core_total$TAG.txt" ]; then
-    echo "ERROR: formal core not computed, see $FORMAL_DIR/vc_formal.log"
+    echo "ERROR: formal core not computed, see $FORMAL_DIR/$VC_FORMAL_LOG"
     exit 1
   fi
   python3 "$ROOT/scripts/formal_core_summary.py" "$FORMAL_DIR" "$TAG" \

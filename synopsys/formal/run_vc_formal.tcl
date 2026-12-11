@@ -8,24 +8,29 @@
 # Environment (all optional):
 #   VCF_DUT     module to verify (default rvx_core). Reads <dut>_formal.f; the
 #               checker must be bound as u_<dut>_sva.
+#   VCF_FILELIST filelist to read (default <dut>_formal.f)
 #   VCF_REPORT  report file (default property_report.rpt)
 #   VCF_TAG     suffix for the formal core files (default empty)
+#   VCF_TRACE_DIR directory for optional counterexample traces (default traces)
 # ==============================================================================
 
 set dut    rvx_core
+set filelist "${dut}_formal.f"
 set report property_report.rpt
 set tag    ""
 if {[info exists ::env(VCF_DUT)]}    { set dut    $::env(VCF_DUT) }
+set filelist "${dut}_formal.f"
+if {[info exists ::env(VCF_FILELIST)]} { set filelist $::env(VCF_FILELIST) }
 if {[info exists ::env(VCF_REPORT)]} { set report $::env(VCF_REPORT) }
 if {[info exists ::env(VCF_TAG)]}    { set tag    $::env(VCF_TAG) }
-puts "NOTE: DUT = $dut, report = $report"
+puts "NOTE: DUT = $dut, filelist = $filelist, report = $report"
 
 set_fml_appmode FPV
 
 # 1. Read RTL + SVA checker (bound into the DUT)
 #    VCF_ASSUME_BUG4_FIXED=1 -> enables asm_bug4_fixed in the rvx_core checker,
 #    which hides the known Bug 4 so it does not mask other results
-set vcs_opts "-f ${dut}_formal.f"
+set vcs_opts "-f $filelist"
 if {[info exists ::env(VCF_ASSUME_BUG4_FIXED)]} {
   append vcs_opts " +define+ASSUME_BUG4_FIXED"
   puts "NOTE: ASSUME_BUG4_FIXED enabled (Bug 4 scenario excluded by assumption)"
@@ -50,10 +55,12 @@ report_fv -verbose >> $report
 # 6. Optional: save counterexample FSDBs (no GUI needed)
 #    VCF_TRACE_PROPS="ast_a ast_b" -> traces/<prop>.fsdb
 if {[info exists ::env(VCF_TRACE_PROPS)]} {
-  file mkdir traces
+  set trace_dir traces
+  if {[info exists ::env(VCF_TRACE_DIR)]} { set trace_dir $::env(VCF_TRACE_DIR) }
+  file mkdir $trace_dir
   foreach p $::env(VCF_TRACE_PROPS) {
     # catch: a bad property name must not stop the script before 'quit'
-    if {[catch {fv_trace_save -include_reset_cycle -property "$dut.u_${dut}_sva.$p" -fsdb_file [file normalize traces/$p.fsdb]}]} {
+    if {[catch {fv_trace_save -include_reset_cycle -property "$dut.u_${dut}_sva.$p" -fsdb_file [file normalize $trace_dir/$p.fsdb]}]} {
       puts "WARNING: no trace saved for '$p' (check the property name in $report)"
     }
   }

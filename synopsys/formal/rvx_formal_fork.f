@@ -1,0 +1,10 @@
+../../dut/rvx-fork/hardware/rvx_core.v
+../../dut/rvx-fork/hardware/rvx_bus.v
+../../dut/rvx-fork/hardware/rvx_ram.v
+../../dut/rvx-fork/hardware/rvx_uart.v
+../../dut/rvx-fork/hardware/rvx_mtimer.v
+../../dut/rvx-fork/hardware/rvx_gpio.v
+../../dut/rvx-fork/hardware/rvx_spi.v
+../../dut/rvx-fork/hardware/rvx.v
+rvx_sva.sv
+-pvalue+rvx.MEMORY_SIZE=64

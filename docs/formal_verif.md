@@ -175,6 +175,20 @@ Roda cada módulo que tem um `<módulo>_formal.f` em `synopsys/formal`, um depoi
 
 `FORMAL_DUT` escolhe o módulo (padrão: `rvx_core`). O relatório vai para `property_report_<módulo>.rpt` (ex.: `property_report_rvx_bus.rpt`), e os modos `trace`, `coverage` e `gui` funcionam do mesmo jeito. O `rvx_formal.data` do plano junta o relatório do `rvx_core` com o de todos os outros módulos já verificados, para a matriz mostrar todos. O `rvx_bus` leva poucos segundos.
 
+### Verificar a cópia local do DUT
+
+O padrão continua verificando o submódulo original em `dut/rvx`. Para usar a
+cópia independente em `dut/rvx-fork`, há filelists separados:
+
+```bash
+RVX_VARIANT=fork ./scripts/run_formal.sh
+FORMAL_DUT=rvx_bus RVX_VARIANT=fork ./scripts/run_formal.sh
+FORMAL_DUT=all RVX_VARIANT=fork ./scripts/run_formal.sh
+```
+
+Os relatórios e dados do Planner da cópia recebem o sufixo `_fork`; traces e logs
+também são separados. Isso evita sobrescrever os resultados do DUT original.
+
 ### Execução com o Bug 4 excluído
 
 ```bash

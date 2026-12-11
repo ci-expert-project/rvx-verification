@@ -10,11 +10,32 @@
 
 set -e
 
-FILELIST="synopsys/filelist/rvx_core.f"
-COMP_LOG="synopsys/log/regression_comp.log"
-REPORT_FILE="sim/results/regression_report.txt"
+RVX_VARIANT="${RVX_VARIANT:-original}"
+case "$RVX_VARIANT" in
+  original)
+    DUT_ROOT="dut/rvx"
+    FILELIST="synopsys/filelist/rvx_core.f"
+    SIMULATOR="simv"
+    LOG_DIR="synopsys/log"
+    DUMP_DIR="sim/results/dumps"
+    REPORT_FILE="sim/results/regression_report.txt"
+    ;;
+  fork)
+    DUT_ROOT="dut/rvx-fork"
+    FILELIST="synopsys/filelist/rvx_core_fork.f"
+    SIMULATOR="simv_fork"
+    LOG_DIR="synopsys/log/fork"
+    DUMP_DIR="sim/results/dumps/fork"
+    REPORT_FILE="sim/results/regression_report_fork.txt"
+    ;;
+  *)
+    echo "ERROR: RVX_VARIANT must be 'original' or 'fork' (got '$RVX_VARIANT')"
+    exit 1
+    ;;
+esac
 
-PROGRAMS_DIR="dut/rvx/hardware/tests/core/unit_tests/programs"
+COMP_LOG="$LOG_DIR/regression_comp.log"
+PROGRAMS_DIR="$DUT_ROOT/hardware/tests/core/unit_tests/programs"
 
 GREEN='\033[0;32m'
 RED='\033[0;31m'
@@ -45,8 +66,7 @@ is_expected_to_fail() {
     return 1
 }
 
-mkdir -p synopsys/log
-mkdir -p sim/results/dumps
+mkdir -p "$LOG_DIR" "$DUMP_DIR"
 
 echo -e "${BLUE}=============================================="
 echo -e " RVX Core Full Regression Suite"
@@ -67,6 +87,7 @@ vcs -full64 \
   -timescale=1ns/1ps \
   -debug_access+all \
   -kdb \
+  -o "$SIMULATOR" \
   -l "$COMP_LOG"
 
 echo -e "${GREEN}Compilation completed successfully.${NC}"
@@ -97,11 +118,15 @@ echo "------------------------------------------------------------"
 
 for TEST_NAME in $TEST_FILES; do
     TOTAL=$((TOTAL + 1))
-    RUN_LOG="synopsys/log/${TEST_NAME}.log"
+    RUN_LOG="$LOG_DIR/${TEST_NAME}.log"
 
     # Run test simulation (allow non-zero exit code to catch $fatal)
     set +e
-    ./simv +TEST_NAME="$TEST_NAME" -l "$RUN_LOG" > /dev/null 2>&1
+    ./"$SIMULATOR" \
+      +TEST_NAME="$TEST_NAME" \
+      +DUT_ROOT="$DUT_ROOT" \
+      +DUMP_DIR="$DUMP_DIR" \
+      -l "$RUN_LOG" > /dev/null 2>&1
     EXIT_CODE=$?
     set -e
 
