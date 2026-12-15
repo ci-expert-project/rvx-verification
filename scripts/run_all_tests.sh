@@ -130,7 +130,7 @@ for TEST_NAME in $TEST_FILES; do
     EXIT_CODE=$?
     set -e
 
-    if grep -q "PASS: $TEST_NAME" "$RUN_LOG"; then
+    if [ "$EXIT_CODE" -eq 0 ] && grep -q "PASS: $TEST_NAME" "$RUN_LOG"; then
         TEST_PASSED=1
     else
         TEST_PASSED=0
@@ -180,3 +180,5 @@ echo -e "==============================================${NC}"
 if [ $FAILED -ne 0 ] || [ $XPASSED -ne 0 ]; then
     exit 1
 fi
+echo "Exit Code : 0" >> "$REPORT_FILE"
+echo -e "${GREEN}All tests passed (including expected XFAIL cases).${NC}"
