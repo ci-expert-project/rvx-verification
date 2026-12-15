@@ -193,7 +193,7 @@ plan rvx;
 
       feature CORE_IRQ_006;
         req_id      = "CORE-IRQ-006";
-        description = "Instrução que já alterou o estado (rd ou CSR) não é reexecutada após mret (mepc não aponta para ela)";
+        description = "Instrução interrompida não escreve rd no ciclo do trap e é reexecutada após mret";
         spec_ref    = "Priv. Spec 3.1.14 (mepc)";
         measure formal st;
           source = "ast_irq_no_double_execution", "ast_irq_no_double_csr_write";

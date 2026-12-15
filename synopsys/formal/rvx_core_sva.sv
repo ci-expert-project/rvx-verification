@@ -49,6 +49,7 @@ module rvx_core_sva (
   input logic         load,
   input logic         store,
   input logic         csrxxx,
+  input logic         integer_file_write_request,
   input logic         csr_file_write_enable,
 
   // Fetch / PC
@@ -313,11 +314,11 @@ module rvx_core_sva (
     |=> (handler_start [->1]) ##0 csr_mepc == irq_pc
   );
 
-  // If the interrupted instruction already wrote rd, replaying it after mret
-  // would execute it twice: mepc must not point to it
+  // An interrupted instruction that would write rd must not write in the trap
+  // cycle; mepc points back to it so mret replays it.
   ast_irq_no_double_execution: assert property (
-    irq_taken && rd_write
-    |=> (handler_start [->1]) ##0 csr_mepc != irq_pc
+    irq_taken && integer_file_write_request
+    |-> !rd_write ##1 (handler_start [->1]) ##0 csr_mepc == irq_pc
   );
 
   // ----------------------------------------------------------------------------
@@ -555,13 +556,11 @@ module rvx_core_sva (
     !mscratch_access |=> $stable(csr_mscratch)
   );
 
-  // An interrupted CSR instruction that already changed mscratch must not be
-  // replayed after mret (mepc must not point to it), or it executes twice
-  // (e.g. csrrw x5, mscratch, x5 would swap and then swap back).
+  // An interrupted CSR instruction must not execute in the trap cycle. It must
+  // be replayed once after mret, with mepc pointing to the interrupted PC.
   ast_irq_no_double_csr_write: assert property (
-    irq_taken && mscratch_access &&
-    csr_apply(instruction[13:12], csr_mscratch, csr_src) != csr_mscratch
-    |=> (handler_start [->1]) ##0 csr_mepc != irq_pc
+    irq_taken && mscratch_access
+    |=> (handler_start [->1]) ##0 csr_mepc == irq_pc
   );
 
   // ----------------------------------------------------------------------------

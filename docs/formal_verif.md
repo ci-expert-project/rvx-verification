@@ -67,7 +67,9 @@ Técnicas usadas no checker:
 - `asm_bug4_fixed` (opcional, desligada por padrão): exclui o cenário do Bug 4. Ativada com `VCF_ASSUME_BUG4_FIXED=1` (seção 4).
 - Até 06/11/2026 havia também a `asm_no_irq`, que fixava as interrupções em 0. Ela foi removida, e por isso as provas de `mepc` e `mcause` de 31/10 deixaram de valer (ver [bug_analysis_misaligned_mepc.md](bug_analysis_misaligned_mepc.md)).
 
-### 3.1 Resultados (05/12/2026)
+### 3.1 Resultado histórico do RTL original (05/12/2026)
+
+Os números a seguir são o baseline do RTL original, antes das correções aplicadas ao fork em 14/12/2026.
 
 | Execução | Proven | Falsified | Covered |
 | :--- | :--- | :--- | :--- |
@@ -85,6 +87,8 @@ Conclusões:
 1. **Com o Bug 4 corrigido, o RVX executa corretamente todas as instruções RV32I verificadas**, para qualquer programa, latência de memória e padrão de interrupções.
 2. **As 8 falhas `misalign-*` da regressão são esperadas.** O próprio RVX as lista em `expected_to_fail` (`dut/rvx/hardware/tests/core/vivado/unit_tests.v`). As referências foram geradas em um alvo com IALIGN = 16 (extensão C). O RVX (RV32I, IALIGN = 32) gera o trap *instruction-address-misaligned*, como a especificação exige para um núcleo sem C.
 3. **Os bugs se concentram no tratamento de traps:** efeitos colaterais não cancelados (Bugs 1, 2, 6), a entrada no trap com interrupção pendente (Bugs 3 e 4) e a validação de acesso a CSRs (Bugs 5 e 7).
+
+**Estado atual do fork (14/12/2026):** o relatório core atualizado contém 51/51 assertions provadas e 11/11 covers alcançados. Em todos os módulos, são 120 assertions provadas e 41 covers alcançados, sem falsified, vacuous, uncoverable ou inconclusive. O dashboard HVP deve ser regenerado após cada regressão formal para mostrar esses resultados.
 
 ---
 
@@ -107,20 +111,22 @@ O modelo de referência decodifica por **faixa** (`endereço − início < taman
 
 O comportamento em acesso não mapeado (responder 0 sem gerar *access fault*) é uma **decisão de projeto** do RVX, não uma exigência da spec RISC-V. A asserção documenta esse comportamento: se o RVX passar a gerar *access fault*, ela precisa mudar.
 
-### 3.3 Periféricos e top (05/12/2026)
+### 3.3 Periféricos e top (atualizado em 14/12/2026)
 
 Mesma abordagem do `rvx_bus`: cada checker tem um **modelo de referência** dos registradores, atualizado só pelas escritas do barramento, e compara esse modelo com os registradores do RTL, com os pinos e com as leituras do barramento. Tudo é feito com o app FPV (SVA). Os apps CC e FRV, previstos no plano, não foram usados, porque a licença do CADMICRO só tem as features legadas do VC Formal.
 
 | Módulo | Asserções | Covers | Resultado | Parâmetros e restrições do formal |
 | :--- | :--- | :--- | :--- | :--- |
 | `rvx_ram` | 6 | 4 | **todas provadas** | `MEMORY_SIZE = 64` (com 8 KB, a prova de integridade não termina em 15 min); endereço simbólico com cópia byte a byte |
-| `rvx_mtimer` | 13 | 5 | 8 provadas, **5 falham (Bug 8)** | – |
+| `rvx_mtimer` | 13 | 5 | **todas provadas** | – |
 | `rvx_gpio` | 7 | 4 | **todas provadas** | `GPIO_WIDTH = 8` (o `rvx.v` usa 1) |
 | `rvx_uart` | 12 | 4 | **todas provadas** | 4 ciclos por bit (`CLOCK_FREQUENCY = 8`, `UART_BAUD_RATE = 2`); recepção com loopback (`uart_rx = uart_tx`) |
-| `rvx_spi` | 10 | 6 | 9 provadas, **1 falha (Bug 9)** | 2 chip selects; recepção com loopback (`poci = pico`); configuração não escrita durante uma transferência (nem com uma pendente) |
-| `rvx` (top) | 14 | 0 | 13 provadas, **1 falha (Bug 10)** | `MEMORY_SIZE = 64`; só o checker do top, sem os dos submódulos |
+| `rvx_spi` | 10 | 6 | **todas provadas** | 2 chip selects; recepção com loopback (`poci = pico`); configuração não escrita durante uma transferência (nem com uma pendente) |
+| `rvx` (top) | 14 | 0 | **todas provadas** | `MEMORY_SIZE = 64`; só o checker do top, sem os dos submódulos |
 
 Os parâmetros reduzidos não mudam a lógica verificada (ela não depende do tamanho da memória, do divisor de baud nem da largura do GPIO), só deixam a prova viável.
+
+**Resultado consolidado do fork (`FORMAL_DUT=all RVX_VARIANT=fork`):** 120 assertions provadas e 41 covers alcançados; nenhum falsified, vacuous, uncoverable ou inconclusive. As falhas anteriores dos Bugs 8–10 foram resolvidas no fork: `mtime` parado não altera a metade não escrita, a recepção SPI amostra no clock do sistema apenas em bordas válidas, e `time/timeh` recebem o `mtime` do timer. A asserção de interrupção que era vacuosa também foi corrigida para exigir que a instrução seja suprimida e reexecutada.
 
 **O que foi provado:**
 
@@ -270,8 +276,9 @@ Na GUI, clique com o botão direito na propriedade *falsified* e escolha **View 
 - ~~Remover `asm_no_irq` e acrescentar propriedades para interrupções~~ (feito em 06/11/2026).
 - ~~Cobrir `mepc`, `mcause` e `mtval` para as demais exceções~~ (feito).
 - ~~Propriedades do protocolo de barramento~~ (feito).
-- Validar formalmente as correções sugeridas para os 7 bugs e reportá-las ao projeto do RVX.
+- ~~Validar formalmente as correções dos Bugs 1–10 no fork~~ (14/12/2026: 120 assertions provadas, 41 covers alcançados, zero falsified ou vacuous).
+- ~~Executar a regressão dinâmica do core do fork~~ (54 testes: 46 aprovados, 8 XFAIL esperados, 0 falhas e 0 XPASS; a regressão é do core e não substitui FPV dos periféricos/top).
+- Reportar as correções validadas ao projeto do RVX.
 - Requisitos do core ainda sem propriedade: valores de reset (PC, `mstatus.MIE`, `misa`), modo *vectored* e campos WARL do `mtvec`, carry de `mcycleh`/`minstreth`, ausência de X no barramento.
 - ~~`rvx_bus`, `rvx_ram`, `rvx_mtimer`, `rvx_gpio`, `rvx_uart`, `rvx_spi` e top~~ (feito em 05/12/2026, com FPV).
-- Validar as correções dos Bugs 8, 9 e 10 junto com as do core.
 - Recepção da UART e do SPI com sinais arbitrários (ruído, quadros malformados), além do loopback.

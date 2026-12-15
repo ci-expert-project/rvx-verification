@@ -224,7 +224,9 @@ Numeração do relatório semanal (Bugs 8 a 10: periféricos e top, a confirmar 
 | 9 | `rvx_spi`: escrever `CPOL`/`CPHA` com o SPI parado corrompe o byte recebido (`rx_reg` usa o clock derivado `clk_edge`, que gera borda falsa) | `ast_spi_rx_loopback` | amostrar o `poci` no clock do sistema, numa borda calculada pela máquina de estados, em vez de usar `clk_edge` como clock |
 | 10 | `rvx` (top): CSRs `time`/`timeh` sempre leem 0, porque o `real_time_clock` do core está ligado em `64'b0` em vez do `mtime` | `ast_top_time_is_mtime` | ligar o `mtime` do `rvx_mtimer` ao `real_time_clock` do core |
 
-**Resultado do formal (51 asserções e 11 covers):**
+**Atualização do fork (14/12/2026):** os Bugs 1–10 foram corrigidos em `dut/rvx-fork` e passaram na regressão formal de todos os módulos: 120 assertions provadas, 41 covers alcançados e nenhum resultado falsified, vacuous, uncoverable ou inconclusive. O `rvx_mtimer` agora congela corretamente a metade não escrita quando desabilitado; o SPI amostra `poci` no clock do sistema em bordas de amostragem válidas; e o top conecta o `mtime` ao `real_time_clock`. A checagem de interrupção para escrita em `rd`, antes vacuosa após a correção do trap, agora verifica a supressão da escrita e o replay da instrução.
+
+**Baseline do formal no RTL original, antes das correções do fork (51 asserções e 11 covers):**
 
 | Execução | Proven | Falsified | Covered |
 | :--- | :--- | :--- | :--- |
@@ -245,5 +247,6 @@ Com o Bug 4 excluído, passam a ser provados: o `mcause` de todas as exceções 
 
 1. ~~Marcar os 8 testes como `expected_to_fail` no `scripts/run_all_tests.sh`~~ (feito: aparecem como `XFAIL`, e a regressão fica com `Passed: 46 | Failed: 0 | XFail: 8`).
 2. ~~Escrever uma asserção para verificar a hipótese de contagem dupla do `minstret` em load/store~~ (feito: confirmada como Bug 6).
-3. Validar formalmente as correções sugeridas e abrir issue/PR no repositório do RVX.
-4. Depois de corrigidos os Bugs 2 e 6, verificar se a leitura do `minstret` com `csrr` (CSRRS com `rs1 = x0`) interrompe a contagem: o RTL escreve o CSR mesmo quando a instrução não deveria escrever.
+3. ~~Validar formalmente as correções sugeridas para os Bugs 1–10~~ (feito em 14/12/2026 no fork: 120 asserções provadas, 41 coberturas alcançadas, sem falhas ou propriedades vacuosas).
+4. ~~Verificar a leitura do `minstret` com `csrr`~~ (corrigida em `csr_file_write_enable` com `csr_is_write`; coberta pela regressão formal).
+5. Abrir issue/PR no repositório do RVX com as correções validadas.

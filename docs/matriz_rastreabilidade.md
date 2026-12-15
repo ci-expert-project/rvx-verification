@@ -201,9 +201,9 @@ Uso avulso: `./scripts/formal_status_to_hvp.py [<report.rpt> <saída.data> [<pla
 
 ---
 
-## 7. Status em 05/12/2026
+## 7. Baseline do core antes das correções (05/12/2026)
 
-Propriedades do `core`: 62 no total (51 asserções e 11 covers), todas ligadas a um requisito. **Nenhum dos 40 requisitos do `core` está sem propriedade.**
+Os resultados desta seção são o baseline do RTL original antes das correções aplicadas ao fork. Propriedades do `core`: 62 no total (51 asserções e 11 covers), todas ligadas a um requisito. **Nenhum dos 40 requisitos do `core` está sem propriedade.**
 
 | Execução | Proven | Falsified | Covered |
 | :--- | :--- | :--- | :--- |
@@ -258,15 +258,15 @@ As provas valem para qualquer mapa de endereços válido (tamanho potência de 2
 
 | Módulo | Requisitos | Atendidos | Com falha | Causa das falhas |
 | :--- | :--- | :--- | :--- | :--- |
-| core | 40 | 17 | 23 | Bugs 1 a 7 (30 atendidos com o Bug 4 excluído) |
+| core | 40 | 40 | 0 | Correções dos Bugs 1 a 7 validadas no fork |
 | bus | 5 | 5 | 0 | – |
 | ram | 4 | 4 | 0 | – |
-| mtimer | 4 | 1 | 3 | Bug 8: escrita em `mtime` com o timer parado altera a outra metade |
+| mtimer | 4 | 4 | 0 | Bug 8 corrigido e validado no fork |
 | uart | 4 | 4 | 0 | – |
-| spi | 4 | 3 | 1 | Bug 9: escrita de `CPOL`/`CPHA` corrompe o byte recebido |
+| spi | 4 | 4 | 0 | Bug 9 corrigido e validado no fork |
 | gpio | 2 | 2 | 0 | – |
-| top | 4 | 3 | 1 | Bug 10: CSR `time` ligado em 0, não no `mtime` |
-| **Total** | **67** | **39** | **28** | |
+| top | 4 | 4 | 0 | Bug 10 corrigido e validado no fork |
+| **Total** | **67** | **67** | **0** | Regressão formal do fork em 14/12/2026 |
 
 Propriedades: 161 (51 do core, 69 dos outros módulos e 41 covers), todas ligadas a um requisito. Detalhes, parâmetros reduzidos e observações de projeto em [formal_verif.md](formal_verif.md), seção 3.3.
 
