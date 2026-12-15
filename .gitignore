@@ -63,3 +63,10 @@ fsdb2vcdLog/
 
 # Compiled simulators
 sim/simv_rvx
+
+# Generated VCS/URG code coverage artifacts
+synopsys/coverage/**/build/
+synopsys/coverage/**/database*/
+synopsys/coverage/**/report/
+synopsys/coverage/**/all_tests.txt
+synopsys/coverage/**/all_54_tests.txt
