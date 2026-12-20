@@ -86,7 +86,22 @@ The test selection file is:
 synopsys/coverage/merge_test/test_selection/all_54_tests.txt
 ```
 
-It contains the 54 regression test database paths.
+It must contain the 54 test names reported by URG, not the `.vdb` paths.
+For these databases, each name is the database path without the `.vdb`
+suffix, followed by `/test`. Generate the list from URG so the names match
+the database contents:
+
+```bash
+urg -full64 \
+  -show availabletests \
+  -dir synopsys/coverage/database/add-01.vdb \
+       synopsys/coverage/regression/database/*.vdb \
+  | sed -n '/^synopsys\/coverage\/regression\/database\//p' \
+  > synopsys/coverage/merge_test/test_selection/all_54_tests.txt
+```
+
+The `add-01.vdb` design database is intentionally excluded from the selected
+regression tests.
 
 The final URG report was generated with:
 

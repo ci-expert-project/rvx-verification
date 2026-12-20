@@ -1,0 +1,859 @@
+plan rvx;
+
+  // Atributos -> colunas
+  attribute string req_id   = "";
+  attribute string spec_ref = "";
+  attribute string method   = "";     // formal-FPV, formal-CC, formal-FRV, sim
+
+  // Métricas
+  metric enum {proven, covered, falsified, uncoverable, vacuous, inconclusive} formal;
+    aggregator = sum;
+    // Verde só se: tem pelo menos uma propriedade aprovada (senão é lacuna)
+    // e nenhuma propriedade falhou
+    goal = ((formal.proven + formal.covered) > 0) &&
+           ((formal.falsified + formal.uncoverable +
+             formal.vacuous   + formal.inconclusive) == 0);
+  endmetric
+
+  // ===========================================================================
+  // rvx_core
+  // ===========================================================================
+  feature core;
+    spec_ref = "Priv. Spec cap. 3; Unpriv. Spec cap. 2";
+    method   = "formal-FPV";
+
+    // Exceções síncronas: mepc, mcause, mtval, instrução que gera trap não retira
+    feature traps;
+      spec_ref = "Priv. Spec 3.1.14 (mepc), 3.1.15 (mcause), 3.1.16 (mtval), 3.1.7 (mtvec)";
+      method   = "formal-FPV";
+
+      feature CORE_TRAP_001;
+        req_id      = "CORE-TRAP-001";
+        description = "Em instruction-address-misaligned, mcause = 0";
+        spec_ref    = "Priv. Spec 3.1.15 (mcause)";
+        measure formal st;
+          source = "ast_mcause_misaligned_fetch", "cov_misaligned_fetch_trap";
+        endmeasure
+      endfeature
+
+      feature CORE_TRAP_002;
+        req_id      = "CORE-TRAP-002";
+        description = "Em instruction-address-misaligned, mtval = endereço alvo do salto";
+        spec_ref    = "Priv. Spec 3.1.16 (mtval)";
+        measure formal st;
+          source = "ast_mtval_misaligned_fetch";
+        endmeasure
+      endfeature
+
+      feature CORE_TRAP_003;
+        req_id      = "CORE-TRAP-003";
+        description = "Em qualquer exceção, mepc = endereço da instrução que a gerou";
+        spec_ref    = "Priv. Spec 3.1.14 (mepc)";
+        measure formal st;
+          source = "ast_mepc_is_faulting_pc", "ast_mepc_misaligned_fetch",
+                   "cov_ecall_trap", "cov_ebreak_trap",
+                   "cov_misaligned_load_trap", "cov_misaligned_store_trap";
+        endmeasure
+      endfeature
+
+      feature CORE_TRAP_004;
+        req_id      = "CORE-TRAP-004";
+        description = "Com IALIGN=32, mepc[1:0] é sempre lido como 0";
+        spec_ref    = "Priv. Spec 3.1.14 (mepc)";
+        measure formal st;
+          source = "ast_mepc_aligned";
+        endmeasure
+      endfeature
+
+      feature CORE_TRAP_005;
+        req_id      = "CORE-TRAP-005";
+        description = "A instrução que gera exceção não escreve em rd (trap preciso)";
+        spec_ref    = "Unpriv. Spec 1.6 (exceptions, traps); Priv. Spec 3.1.15 (mcause)";
+        measure formal st;
+          source = "ast_no_rd_write_on_exception", "ast_no_rd_write_misaligned_fetch",
+                   "ast_no_rd_write_illegal", "ast_no_rd_write_misaligned_load";
+        endmeasure
+      endfeature
+
+      feature CORE_TRAP_006;
+        req_id      = "CORE-TRAP-006";
+        description = "Após tomar um trap, o PC vai para o endereço definido por mtvec";
+        spec_ref    = "Priv. Spec 3.1.7 (mtvec)";
+        measure formal st;
+          source = "ast_pc_to_trap_vector";
+        endmeasure
+      endfeature
+
+      feature CORE_TRAP_007;
+        req_id      = "CORE-TRAP-007";
+        description = "mret retoma a execução no endereço em mepc";
+        spec_ref    = "Priv. Spec 3.3.2 (mret)";
+        measure formal st;
+          source = "ast_mret_to_mepc", "cov_trap_then_mret";
+        endmeasure
+      endfeature
+
+      feature CORE_TRAP_008;
+        req_id      = "CORE-TRAP-008";
+        description = "mepc é escrito uma vez por trap e não muda durante a entrada no handler";
+        spec_ref    = "Priv. Spec 3.1.14 (mepc)";
+        measure formal st;
+          source = "ast_mepc_stable_on_trap_entry";
+        endmeasure
+      endfeature
+
+      feature CORE_TRAP_009;
+        req_id      = "CORE-TRAP-009";
+        description = "Em ecall (M-mode), mcause = 11";
+        spec_ref    = "Priv. Spec 3.1.15 (mcause)";
+        measure formal st;
+          source = "ast_mcause_ecall";
+        endmeasure
+      endfeature
+
+      feature CORE_TRAP_010;
+        req_id      = "CORE-TRAP-010";
+        description = "Em ebreak, mcause = 3";
+        spec_ref    = "Priv. Spec 3.1.15 (mcause)";
+        measure formal st;
+          source = "ast_mcause_ebreak";
+        endmeasure
+      endfeature
+
+      feature CORE_TRAP_011;
+        req_id      = "CORE-TRAP-011";
+        description = "Em illegal instruction, mcause = 2";
+        spec_ref    = "Priv. Spec 3.1.15 (mcause)";
+        measure formal st;
+          source = "ast_mcause_illegal";
+        endmeasure
+      endfeature
+
+      feature CORE_TRAP_012;
+        req_id      = "CORE-TRAP-012";
+        description = "Em load/store address misaligned, mcause = 4/6 e mtval = endereço acessado";
+        spec_ref    = "Priv. Spec 3.1.15 (mcause), 3.1.16 (mtval)";
+        measure formal st;
+          source = "ast_mcause_misaligned_load",
+                   "ast_mcause_misaligned_store",
+                   "ast_mtval_misaligned_load_store";
+        endmeasure
+      endfeature
+    endfeature
+
+    // MEI/MTI/MSI + fast irqs (custom RVX), mstatus.MIE/MPIE, mret
+    feature interrupts;
+      spec_ref = "Priv. Spec 3.1.6 (mstatus), 3.1.9 (mip/mie), 3.3.2 (mret); Doc RVX (fast irqs)";
+      method   = "formal-FPV";
+
+      feature CORE_IRQ_001;
+        req_id      = "CORE-IRQ-001";
+        description = "Interrupção só é tomada com mstatus.MIE = 1 e (mie & mip) != 0";
+        spec_ref    = "Priv. Spec 3.1.6.1 (MIE), 3.1.9 (mip/mie)";
+        measure formal st;
+          source = "ast_irq_requires_enable", "cov_irq_taken";
+        endmeasure
+      endfeature
+
+      feature CORE_IRQ_002;
+        req_id      = "CORE-IRQ-002";
+        description = "Em interrupção, mcause[31] = 1";
+        spec_ref    = "Priv. Spec 3.1.15 (mcause)";
+        measure formal st;
+          source = "ast_irq_mcause_flag";
+        endmeasure
+      endfeature
+
+      feature CORE_IRQ_003;
+        req_id      = "CORE-IRQ-003";
+        description = "Na entrada de trap: MPIE <- MIE e MIE <- 0";
+        spec_ref    = "Priv. Spec 3.1.6.1 (mstatus)";
+        measure formal st;
+          source = "ast_trap_entry_mstatus";
+        endmeasure
+      endfeature
+
+      feature CORE_IRQ_004;
+        req_id      = "CORE-IRQ-004";
+        description = "Em mret: MIE <- MPIE e MPIE <- 1";
+        spec_ref    = "Priv. Spec 3.1.6.1 (mstatus), 3.3.2 (mret)";
+        measure formal st;
+          source = "ast_mret_mstatus", "cov_irq_then_mret";
+        endmeasure
+      endfeature
+
+      feature CORE_IRQ_005;
+        req_id      = "CORE-IRQ-005";
+        description = "Load/store interrompido não executou: mepc aponta para ele e mret o reexecuta";
+        spec_ref    = "Priv. Spec 3.1.14 (mepc); Doc RVX";
+        measure formal st;
+          source = "ast_irq_replays_load_store", "cov_irq_on_load_store";
+        endmeasure
+      endfeature
+
+      feature CORE_IRQ_006;
+        req_id      = "CORE-IRQ-006";
+        description = "Instrução interrompida não escreve rd no ciclo do trap e é reexecutada após mret";
+        spec_ref    = "Priv. Spec 3.1.14 (mepc)";
+        measure formal st;
+          source = "ast_irq_no_double_execution", "ast_irq_no_double_csr_write";
+        endmeasure
+      endfeature
+
+      feature CORE_IRQ_007;
+        req_id      = "CORE-IRQ-007";
+        description = "Prioridade entre interrupções simultâneas: MEI > MSI > MTI (e fast irqs conforme Doc RVX)";
+        spec_ref    = "Priv. Spec 3.1.9 (mip/mie); Doc RVX (fast irqs)";
+        measure formal st;
+          source = "ast_irq_mcause_code";
+        endmeasure
+      endfeature
+
+      feature CORE_IRQ_008;
+        req_id      = "CORE-IRQ-008";
+        description = "mcause[30:0] tem o código da interrupção tomada (MSI=3, MTI=7, MEI=11, fast >= 16)";
+        spec_ref    = "Priv. Spec 3.1.15 (mcause); Doc RVX (fast irqs)";
+        measure formal st;
+          source = "ast_irq_mcause_code";
+        endmeasure
+      endfeature
+    endfeature
+
+    // Acesso a CSR: CSRRW/S/C, CSR somente leitura, CSR inexistente, WARL
+    feature csrs;
+      spec_ref = "Priv. Spec 2.1 (CSR address map); Unpriv. Spec cap. Zicsr";
+      method   = "formal-FPV";
+
+      feature CORE_CSR_001;
+        req_id      = "CORE-CSR-001";
+        description = "Escrita em CSR somente leitura (addr[11:10] = 11) gera illegal instruction";
+        spec_ref    = "Priv. Spec 2.1 (CSR address map)";
+        measure formal st;
+          source = "ast_ro_csr_write_illegal";
+        endmeasure
+      endfeature
+
+      feature CORE_CSR_002;
+        req_id      = "CORE-CSR-002";
+        description = "CSRRW/CSRRS/CSRRC devolvem em rd o valor antigo do CSR e aplicam write/set/clear";
+        spec_ref    = "Unpriv. Spec cap. Zicsr";
+        measure formal st;
+          source = "ast_csr_mscratch_write",
+                   "ast_csr_read_old_value";
+        endmeasure
+      endfeature
+
+      feature CORE_CSR_003;
+        req_id      = "CORE-CSR-003";
+        description = "Acesso a CSR não implementado gera illegal instruction";
+        spec_ref    = "Priv. Spec 2.1 (CSR address map)";
+        measure formal st;
+          source = "ast_csr_nonexistent_illegal";
+        endmeasure
+      endfeature
+
+      feature CORE_CSR_004;
+        req_id      = "CORE-CSR-004";
+        description = "mscratch é leitura/escrita sem efeitos colaterais";
+        spec_ref    = "Priv. Spec 3.1.13 (mscratch)";
+        measure formal st;
+          source = "ast_mscratch_stable";
+        endmeasure
+      endfeature
+    endfeature
+
+    // mcycle/minstret (+h), cycle/time/instret
+    feature counters;
+      spec_ref = "Priv. Spec 3.1.11 (counters); Unpriv. Spec cap. Zicntr";
+      method   = "formal-FPV";
+
+      feature CORE_CNT_001;
+        req_id      = "CORE-CNT-001";
+        description = "mcycle incrementa 1 a cada ciclo, exceto quando escrito por software";
+        spec_ref    = "Priv. Spec 3.1.11 (mcycle)";
+        measure formal st;
+          source = "ast_mcycle_increments";
+        endmeasure
+      endfeature
+
+      feature CORE_CNT_002;
+        req_id      = "CORE-CNT-002";
+        description = "minstret não conta instrução que gera exceção";
+        spec_ref    = "Priv. Spec 3.1.11 (minstret)";
+        measure formal st;
+          source = "ast_minstret_no_count_on_trap";
+        endmeasure
+      endfeature
+
+      feature CORE_CNT_003;
+        req_id      = "CORE-CNT-003";
+        description = "minstret não conta load/store enquanto espera resposta da memória";
+        spec_ref    = "Priv. Spec 3.1.11 (minstret)";
+        measure formal st;
+          source = "ast_minstret_no_count_while_waiting";
+        endmeasure
+      endfeature
+
+      feature CORE_CNT_004;
+        req_id      = "CORE-CNT-004";
+        description = "minstret incrementa exatamente 1 por instrução retirada";
+        spec_ref    = "Priv. Spec 3.1.11 (minstret)";
+        measure formal st;
+          source = "ast_minstret_counts_retired";
+        endmeasure
+      endfeature
+    endfeature
+
+    // Protocolo do lado do core: request/response, hold, strobe, alinhamento
+    feature bus_protocol;
+      spec_ref = "Doc RVX (interface de memória)";
+      method   = "formal-FPV";
+
+      feature CORE_BUS_001;
+        req_id      = "CORE-BUS-001";
+        description = "read_request e write_request nunca ativos ao mesmo tempo";
+        measure formal st;
+          source = "ast_bus_no_read_and_write";
+        endmeasure
+      endfeature
+
+      feature CORE_BUS_002;
+        req_id      = "CORE-BUS-002";
+        description = "Leitura mantém request e endereço estáveis até a resposta";
+        measure formal st;
+          source = "ast_bus_read_hold", "cov_read_wait_state";
+        endmeasure
+      endfeature
+
+      feature CORE_BUS_003;
+        req_id      = "CORE-BUS-003";
+        description = "Escrita mantém request, endereço, dado e strobe estáveis até a resposta";
+        measure formal st;
+          source = "ast_bus_write_hold", "cov_write_wait_state";
+        endmeasure
+      endfeature
+
+      feature CORE_BUS_004;
+        req_id      = "CORE-BUS-004";
+        description = "Toda escrita tem pelo menos um byte habilitado no strobe";
+        measure formal st;
+          source = "ast_bus_write_strobe";
+        endmeasure
+      endfeature
+
+      feature CORE_BUS_005;
+        req_id      = "CORE-BUS-005";
+        description = "Todo acesso ao barramento usa endereço alinhado a palavra";
+        measure formal st;
+          source = "ast_bus_word_aligned";
+        endmeasure
+      endfeature
+    endfeature
+
+    // x0 hardwired to zero
+    feature x0;
+      spec_ref = "Unpriv. Spec 2.1 (registradores)";
+      method   = "formal-FPV";
+
+      feature CORE_X0_001;
+        req_id      = "CORE-X0-001";
+        description = "Leitura de x0 (rs1 ou rs2) sempre retorna 0";
+        measure formal st;
+          source = "ast_x0_rs1_zero", "ast_x0_rs2_zero";
+        endmeasure
+      endfeature
+    endfeature
+
+    // Ausência de deadlock
+    feature liveness;
+      spec_ref = "Doc RVX";
+      method   = "formal-FPV";
+
+      feature CORE_LIVE_001;
+        req_id      = "CORE-LIVE-001";
+        description = "Com memória que sempre responde, o core sempre completa ou faz trap de uma instrução";
+        measure formal st;
+          source = "ast_live_progress";
+        endmeasure
+      endfeature
+    endfeature
+
+    // Semântica das instruções RV32I (ainda não verificada)
+    feature isa;
+      spec_ref = "Unpriv. Spec cap. 2 (RV32I)";
+      method   = "formal-FPV";
+
+      feature CORE_ISA_001;
+        req_id      = "CORE-ISA-001";
+        description = "Instruções ALU (reg/imm), LUI e AUIPC escrevem em rd o resultado correto";
+        spec_ref    = "Unpriv. Spec 2.4 (integer computational)";
+        measure formal st;
+          source = "ast_isa_alu_result";
+        endmeasure
+      endfeature
+
+      feature CORE_ISA_002;
+        req_id      = "CORE-ISA-002";
+        description = "Branches: condição e endereço alvo corretos";
+        spec_ref    = "Unpriv. Spec 2.5 (control transfer)";
+        measure formal st;
+          source = "ast_isa_branch_target";
+        endmeasure
+      endfeature
+
+      feature CORE_ISA_003;
+        req_id      = "CORE-ISA-003";
+        description = "JAL/JALR: rd = pc+4, alvo correto, JALR zera o bit 0";
+        spec_ref    = "Unpriv. Spec 2.5 (control transfer)";
+        measure formal st;
+          source = "ast_isa_link_address",
+                   "ast_isa_jump_target";
+        endmeasure
+      endfeature
+
+      feature CORE_ISA_004;
+        req_id      = "CORE-ISA-004";
+        description = "Loads/stores: strobe por funct3 e addr[1:0], dados nas lanes certas, extensão de sinal";
+        spec_ref    = "Unpriv. Spec 2.6 (load/store)";
+        measure formal st;
+          source = "ast_isa_store_access",
+                   "ast_isa_load_result";
+        endmeasure
+      endfeature
+
+      feature CORE_ISA_005;
+        req_id      = "CORE-ISA-005";
+        description = "Valor lido de rs1/rs2 é o último escrito naquele registrador";
+        spec_ref    = "Unpriv. Spec 2.1 (registradores)";
+        measure formal st;
+          source = "ast_isa_regfile_rs1",
+                   "ast_isa_regfile_rs2";
+        endmeasure
+      endfeature
+    endfeature
+  endfeature
+
+  // ===========================================================================
+  // rvx_bus
+  // ===========================================================================
+  feature bus;
+    spec_ref = "Doc RVX";
+    method   = "formal-FPV";
+
+    // As provas valem para qualquer mapa de endereços válido: tamanho potência
+    // de 2, início alinhado ao tamanho e regiões sem sobreposição (assumptions
+    // do checker rvx_bus_sva). Se o mapa do rvx.v é válido: top/memory_map.
+
+    // Endereço seleciona o device certo (máscara potência de 2, sem sobreposição)
+    feature addr_decode;
+      spec_ref = "Doc RVX; rvx_bus.v";
+      method   = "formal-FPV";
+
+      feature BUS_DEC_001;
+        req_id      = "BUS-DEC-001";
+        description = "Leitura/escrita num endereço da região do device i ativa só o request do device i, e só enquanto o manager pede";
+        measure formal st;
+          source = "ast_bus_select_read", "ast_bus_select_write",
+                   "cov_bus_read_first_device", "cov_bus_read_last_device",
+                   "cov_bus_write_device";
+        endmeasure
+      endfeature
+
+      feature BUS_DEC_002;
+        req_id      = "BUS-DEC-002";
+        description = "No máximo um device é selecionado por vez";
+        measure formal st;
+          source = "ast_bus_select_onehot";
+        endmeasure
+      endfeature
+
+      feature BUS_DEC_003;
+        req_id      = "BUS-DEC-003";
+        description = "Endereço, dado de escrita e strobe chegam aos devices sem alteração";
+        measure formal st;
+          source = "ast_bus_passthrough";
+        endmeasure
+      endfeature
+    endfeature
+
+    // Endereço não mapeado: responde 0 sem fault (decisão de projeto)
+    feature unmapped_access;
+      spec_ref = "Doc RVX; rvx_bus.v";
+      method   = "formal-FPV";
+
+      feature BUS_UNM_001;
+        req_id      = "BUS-UNM-001";
+        description = "Acesso fora de todas as regiões não chega a nenhum device; o bus responde no ciclo seguinte com response = 1 e dado 0, sem erro (a escrita é descartada)";
+        spec_ref    = "rvx_bus.v (decisão de projeto: sem access fault)";
+        measure formal st;
+          source = "ast_bus_unmapped_read", "ast_bus_unmapped_write",
+                   "cov_bus_unmapped_read", "cov_bus_unmapped_write";
+        endmeasure
+      endfeature
+    endfeature
+
+    // Resposta/dado do device selecionado volta ao manager
+    feature response_mux;
+      spec_ref = "Doc RVX; rvx_bus.v";
+      method   = "formal-FPV";
+
+      feature BUS_MUX_001;
+        req_id      = "BUS-MUX-001";
+        description = "Resposta e dado lido vêm do device selecionado pelo pedido do ciclo anterior; sem pedido, o bus responde sozinho (response = 1, dado 0)";
+        measure formal st;
+          source = "ast_bus_route_response", "cov_bus_switch_device", "cov_bus_wait_state";
+        endmeasure
+      endfeature
+    endfeature
+  endfeature
+
+  // ===========================================================================
+  // rvx_ram
+  // ===========================================================================
+  // Formal com MEMORY_SIZE = 64 (rvx_ram_formal.f): a lógica não depende do
+  // tamanho; com 8 KB a prova de integridade não converge em tempo útil.
+  feature ram;
+    spec_ref = "Doc RVX; rvx_ram.v";
+    method   = "formal-FPV";
+
+    // O que foi escrito é o que se lê (endereço simbólico)
+    feature data_integrity;
+      spec_ref = "Doc RVX; rvx_ram.v";
+      method   = "formal-FPV";
+
+      feature RAM_DAT_001;
+        req_id      = "RAM-DAT-001";
+        description = "A leitura de um endereço devolve o último valor escrito nele (prova com endereço simbólico, vale para todos os endereços)";
+        measure formal st;
+          source = "ast_ram_data_integrity", "cov_ram_write_then_read";
+        endmeasure
+      endfeature
+
+      feature RAM_INV_001;
+        req_id      = "RAM-INV-001";
+        description = "Leitura além do tamanho da memória devolve 0; escrita além do tamanho não altera nenhuma posição válida";
+        measure formal st;
+          source = "ast_ram_out_of_range_read", "cov_ram_out_of_range_read",
+                   "cov_ram_out_of_range_write";
+        endmeasure
+      endfeature
+    endfeature
+
+    // Só os bytes habilitados no strobe são escritos
+    feature write_strobe;
+      spec_ref = "Doc RVX; rvx_ram.v";
+      method   = "formal-FPV";
+
+      feature RAM_STB_001;
+        req_id      = "RAM-STB-001";
+        description = "Só os bytes habilitados no write_strobe mudam; os demais bytes da palavra mantêm o valor";
+        measure formal st;
+          source = "ast_ram_data_integrity", "cov_ram_partial_write";
+        endmeasure
+      endfeature
+    endfeature
+
+    // Handshake request/response da RAM
+    feature handshake;
+      spec_ref = "Doc RVX; rvx_ram.v";
+      method   = "formal-FPV";
+
+      feature RAM_HSK_001;
+        req_id      = "RAM-HSK-001";
+        description = "A resposta vem exatamente 1 ciclo depois do pedido, e nunca sem pedido";
+        measure formal st;
+          source = "ast_ram_read_response", "ast_ram_no_read_response",
+                   "ast_ram_write_response", "ast_ram_no_write_response";
+        endmeasure
+      endfeature
+    endfeature
+  endfeature
+
+  // ===========================================================================
+  // rvx_mtimer
+  // ===========================================================================
+  feature mtimer;
+    spec_ref = "Priv. Spec 3.2.1 (mtime/mtimecmp); Doc RVX";
+    method   = "formal-FPV";
+
+    // CR, MTIMEL/H, MTIMECMPL/H: reset, leitura/escrita
+    feature registers;
+      spec_ref = "Doc RVX (mapa de registradores)";
+      method   = "formal-FPV";
+
+      feature MTIMER_REG_001;
+        req_id      = "MTIMER-REG-001";
+        description = "CR, MTIMECMPL/H: reset (EN = 0, mtimecmp = máximo) e escrita só com acesso alinhado de palavra inteira";
+        measure formal st;
+          source = "ast_mtimer_cr", "ast_mtimer_mtimecmp", "cov_mtimer_partial_write";
+        endmeasure
+      endfeature
+
+      feature MTIMER_REG_002;
+        req_id      = "MTIMER-REG-002";
+        description = "A leitura de um registrador devolve o seu valor no ciclo do pedido; resposta em 1 ciclo";
+        measure formal st;
+          source = "ast_mtimer_read", "ast_mtimer_read_response", "ast_mtimer_no_read_response",
+                   "ast_mtimer_write_response", "ast_mtimer_no_write_response";
+        endmeasure
+      endfeature
+    endfeature
+
+    // mtime incrementa quando CR.EN = 1
+    feature counting;
+      spec_ref = "Priv. Spec 3.2.1";
+      method   = "formal-FPV";
+
+      feature MTIMER_CNT_001;
+        req_id      = "MTIMER-CNT-001";
+        description = "mtime incrementa 1 por ciclo com CR.EN = 1 e mantém o valor com CR.EN = 0; a escrita numa metade altera só aquela metade";
+        measure formal st;
+          source = "ast_mtimer_mtime", "ast_mtimer_stopped_holds",
+                   "ast_mtimer_stopped_write_low", "ast_mtimer_stopped_write_high",
+                   "cov_mtimer_count_enabled", "cov_mtimer_write_low_stopped",
+                   "cov_mtimer_write_high_stopped";
+        endmeasure
+      endfeature
+    endfeature
+
+    // irq = (mtime >= mtimecmp)
+    feature irq;
+      spec_ref = "Priv. Spec 3.2.1";
+      method   = "formal-FPV";
+
+      feature MTIMER_IRQ_001;
+        req_id      = "MTIMER-IRQ-001";
+        description = "irq = (mtime >= mtimecmp), com 1 ciclo de atraso; não muda num ciclo que escreve mtime ou mtimecmp";
+        measure formal st;
+          source = "ast_mtimer_irq", "ast_mtimer_irq_compare", "cov_mtimer_irq_rises";
+        endmeasure
+      endfeature
+    endfeature
+  endfeature
+
+  // ===========================================================================
+  // rvx_uart
+  // ===========================================================================
+  // Formal com CYCLES_PER_BAUD = 4 (rvx_uart_formal.f): a lógica não depende
+  // do divisor. RX verificada com loopback (uart_rx = uart_tx).
+  feature uart;
+    spec_ref = "Doc RVX; rvx_uart.v";
+    method   = "formal-FPV";
+
+    // WDATA, RDATA, READY, RXSTATUS
+    feature registers;
+      spec_ref = "Doc RVX (mapa de registradores)";
+      method   = "formal-FPV";
+
+      feature UART_REG_001;
+        req_id      = "UART-REG-001";
+        description = "RDATA devolve o último byte recebido, RXSTATUS o pedido de interrupção, READY o transmissor livre; outros endereços devolvem 0; resposta em 1 ciclo";
+        measure formal st;
+          source = "ast_uart_read_rdata", "ast_uart_read_rxstatus", "ast_uart_ready",
+                   "ast_uart_read_other", "ast_uart_read_response", "ast_uart_no_read_response",
+                   "ast_uart_write_response", "ast_uart_no_write_response";
+        endmeasure
+      endfeature
+    endfeature
+
+    // Forma de onda TX/RX no baud rate configurado
+    feature serial_protocol;
+      spec_ref = "Doc RVX; UART 8N1";
+      method   = "formal-FPV";
+
+      feature UART_TX_001;
+        req_id      = "UART-TX-001";
+        description = "Escrita em WDATA com o transmissor livre envia start (0), 8 bits LSB primeiro e stop (1), cada um por um período de bit; escrita com o transmissor ocupado é ignorada";
+        measure formal st;
+          source = "ast_uart_tx_frame", "cov_uart_frame_sent", "cov_uart_write_busy";
+        endmeasure
+      endfeature
+
+      feature UART_RX_001;
+        req_id      = "UART-RX-001";
+        description = "Um quadro válido recebido com o receptor livre produz o byte em RDATA e o pedido de interrupção (loopback)";
+        measure formal st;
+          source = "ast_uart_rx_byte", "cov_uart_byte_received";
+        endmeasure
+      endfeature
+    endfeature
+
+    // uart_irq / uart_irq_response
+    feature irq;
+      spec_ref = "Doc RVX";
+      method   = "formal-FPV";
+
+      feature UART_IRQ_001;
+        req_id      = "UART-IRQ-001";
+        description = "O pedido de interrupção se mantém até o core reconhecer (uart_irq_response) ou ler RDATA, e então é limpo";
+        measure formal st;
+          source = "ast_uart_irq_holds", "ast_uart_irq_clears", "cov_uart_irq_ack";
+        endmeasure
+      endfeature
+    endfeature
+  endfeature
+
+  // ===========================================================================
+  // rvx_spi
+  // ===========================================================================
+  // Formal com 2 chip selects (rvx_spi_formal.f). Ambiente: a configuração não
+  // é escrita durante uma transferência. RX verificada com loopback (poci = pico).
+  feature spi;
+    spec_ref = "Doc RVX; rvx_spi.v";
+    method   = "formal-FPV";
+
+    // CPOL, CPHA, CHIP_SELECT, CLOCK_CONF, WDATA, RDATA, BUSY
+    feature registers;
+      spec_ref = "Doc RVX (mapa de registradores)";
+      method   = "formal-FPV";
+
+      feature SPI_REG_001;
+        req_id      = "SPI-REG-001";
+        description = "CPOL, CPHA, CHIP_SELECT, CLOCK_CONF e BUSY: reset, escrita com strobe completo e leitura; outros endereços devolvem 0xDEADBEEF; resposta em 1 ciclo";
+        measure formal st;
+          source = "ast_spi_read", "ast_spi_read_response", "ast_spi_no_read_response",
+                   "ast_spi_write_response", "ast_spi_no_write_response";
+        endmeasure
+      endfeature
+
+      feature SPI_CS_001;
+        req_id      = "SPI-CS-001";
+        description = "cs[i] fica em 0 exatamente quando CHIP_SELECT = i (0xFF: nenhum)";
+        measure formal st;
+          source = "ast_spi_cs";
+        endmeasure
+      endfeature
+    endfeature
+
+    // sclk/pico/poci/cs conforme CPOL/CPHA
+    feature serial_protocol;
+      spec_ref = "Doc RVX; modos SPI 0-3";
+      method   = "formal-FPV";
+
+      feature SPI_TX_001;
+        req_id      = "SPI-TX-001";
+        description = "Cada transferência tem exatamente 8 bordas de amostragem de sclk, e em cada uma pico leva o próximo bit, MSB primeiro, nos 4 modos; fora da transferência sclk fica em CPOL";
+        measure formal st;
+          source = "ast_spi_tx_bit", "ast_spi_tx_edges", "ast_spi_sclk_idle",
+                   "cov_spi_mode0", "cov_spi_mode1", "cov_spi_mode2", "cov_spi_mode3",
+                   "cov_spi_divider";
+        endmeasure
+      endfeature
+
+      feature SPI_RX_001;
+        req_id      = "SPI-RX-001";
+        description = "O byte recebido em poci durante a transferência fica em RDATA ao fim dela (loopback)";
+        measure formal st;
+          source = "ast_spi_rx_loopback", "cov_spi_rx_read";
+        endmeasure
+      endfeature
+    endfeature
+  endfeature
+
+  // ===========================================================================
+  // rvx_gpio
+  // ===========================================================================
+  // Formal com GPIO_WIDTH = 8 (rvx_gpio_formal.f); o rvx.v usa 1.
+  feature gpio;
+    spec_ref = "Doc RVX; rvx_gpio.v";
+    method   = "formal-FPV";
+
+    // IN, OE, OUT, CLR, SET
+    feature registers;
+      spec_ref = "Doc RVX (mapa de registradores)";
+      method   = "formal-FPV";
+
+      feature GPIO_REG_001;
+        req_id      = "GPIO-REG-001";
+        description = "IN devolve os pinos, OE e OUT os registradores, CLR e SET leem 0; escrita só com acesso alinhado de palavra inteira; resposta em 1 ciclo";
+        measure formal st;
+          source = "ast_gpio_read", "ast_gpio_read_response", "ast_gpio_no_read_response",
+                   "ast_gpio_write_response", "ast_gpio_no_write_response", "cov_gpio_read_in";
+        endmeasure
+      endfeature
+    endfeature
+
+    // gpio_output/gpio_oe refletem OUT/OE; SET/CLR aplicam máscara
+    feature pin_logic;
+      spec_ref = "Doc RVX";
+      method   = "formal-FPV";
+
+      feature GPIO_PIN_001;
+        req_id      = "GPIO-PIN-001";
+        description = "gpio_oe e gpio_output refletem OE e OUT; CLR desliga e SET liga os bits da máscara";
+        measure formal st;
+          source = "ast_gpio_oe", "ast_gpio_output", "cov_gpio_set", "cov_gpio_clr",
+                   "cov_gpio_output_on";
+        endmeasure
+      endfeature
+    endfeature
+  endfeature
+
+  // ===========================================================================
+  // rvx (top)
+  // ===========================================================================
+  feature top;
+    spec_ref = "Doc RVX; rvx.v";
+    method   = "formal-FPV";
+
+    // mtimer.irq -> core.irq_timer, uart_irq -> irq_fast[0], irqs não usadas em 0
+    feature irq_connectivity;
+      spec_ref = "rvx.v";
+      method   = "formal-FPV";
+
+      feature TOP_IRQ_001;
+        req_id      = "TOP-IRQ-001";
+        description = "mtimer.irq liga em irq_timer, uart_irq em irq_fast[0] (com a resposta em irq_fast_response[0]); irq_external, irq_software e os outros fast irqs ficam em 0";
+        measure formal st;
+          source = "ast_top_irq_timer", "ast_top_irq_fast", "ast_top_irq_uart_response",
+                   "ast_top_irq_unused";
+        endmeasure
+      endfeature
+    endfeature
+
+    // Sinais de barramento core <-> rvx_bus <-> devices
+    feature bus_connectivity;
+      spec_ref = "rvx.v";
+      method   = "formal-FPV";
+
+      feature TOP_BUS_001;
+        req_id      = "TOP-BUS-001";
+        description = "core <-> rvx_bus <-> RAM, UART, MTIMER, GPIO e SPI ligados nas posições certas; clock e reset distribuídos a todos os módulos";
+        measure formal st;
+          source = "ast_top_bus_manager", "ast_top_bus_ram", "ast_top_bus_uart",
+                   "ast_top_bus_mtimer", "ast_top_bus_gpio", "ast_top_bus_spi",
+                   "ast_top_clock_reset";
+        endmeasure
+      endfeature
+    endfeature
+
+    // RAM, UART, MTIMER, GPIO, SPI nos endereços certos, sem sobreposição
+    feature memory_map;
+      spec_ref = "rvx.v (device_start_address / device_region_size); docs/hardware.md";
+      method   = "formal-FPV";
+
+      feature TOP_MAP_001;
+        req_id      = "TOP-MAP-001";
+        description = "O mapa de endereços segue as regras do decodificador (potência de 2, alinhado, sem sobreposição) e é o documentado";
+        measure formal st;
+          source = "ast_top_map_rules", "ast_top_map_documented";
+        endmeasure
+      endfeature
+    endfeature
+
+    // CSR time
+    feature time_source;
+      spec_ref = "Unpriv. Spec cap. Zicntr (time = sombra de mtime)";
+      method   = "formal-FPV";
+
+      feature TOP_CNT_001;
+        req_id      = "TOP-CNT-001";
+        description = "Os CSRs time/timeh do core leem o mtime do mtimer";
+        measure formal st;
+          source = "ast_top_time_is_mtime";
+        endmeasure
+      endfeature
+    endfeature
+  endfeature
+
+endplan
