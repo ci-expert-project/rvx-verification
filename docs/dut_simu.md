@@ -81,9 +81,11 @@ Para abrir a interface gráfica interativa do **Synopsys Verdi** e visualizar os
 
 ## 6. Simular a cópia local do DUT
 
-O original permanece em `dut/rvx`; a cópia independente para alterações fica em
-`dut/rvx-fork`, baseada no commit v3.2 usado pelo projeto. Por padrão, os
-comandos continuam usando o original. Para usar a cópia:
+O original permanece no submódulo `dut/rvx`. A cópia completa para alterações
+fica em `dut/rvx-fork`, versionada diretamente neste repositório e baseada na
+tag v3.2 (commit `7af8290a770e6cb17e49dea75268a582bff5261f`). Ela não é um
+submódulo nem um repositório remoto separado. Por padrão, os comandos continuam
+usando o original. Para usar a cópia:
 
 ```bash
 RVX_VARIANT=fork ./run_test.sh add-01

@@ -184,7 +184,8 @@ Roda cada módulo que tem um `<módulo>_formal.f` em `synopsys/formal`, um depoi
 ### Verificar a cópia local do DUT
 
 O padrão continua verificando o submódulo original em `dut/rvx`. Para usar a
-cópia independente em `dut/rvx-fork`, há filelists separados:
+cópia completa versionada no próprio repositório em `dut/rvx-fork` (baseada na
+tag v3.2, commit `7af8290a770e6cb17e49dea75268a582bff5261f`), há filelists separados:
 
 ```bash
 RVX_VARIANT=fork ./scripts/run_formal.sh
