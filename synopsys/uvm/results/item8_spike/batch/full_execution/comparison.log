@@ -1,0 +1,61 @@
+
+=== SIGNATURE COMPARISON ===
+Total: 54
+PASS: 46
+SIGNATURE_MISMATCH: 8
+[PASS] add-01 equal=588 divergent=0
+[PASS] addi-01 equal=564 divergent=0
+[PASS] and-01 equal=584 divergent=0
+[PASS] andi-01 equal=564 divergent=0
+[PASS] auipc-01 equal=64 divergent=0
+[PASS] beq-01 equal=584 divergent=0
+[PASS] bge-01 equal=592 divergent=0
+[PASS] bgeu-01 equal=728 divergent=0
+[PASS] blt-01 equal=580 divergent=0
+[PASS] bltu-01 equal=728 divergent=0
+[PASS] bne-01 equal=584 divergent=0
+[PASS] ebreak equal=8 divergent=0
+[PASS] ecall equal=8 divergent=0
+[PASS] fence-01 equal=4 divergent=0
+[PASS] jal-01 equal=32 divergent=0
+[PASS] jalr-01 equal=36 divergent=0
+[PASS] lb-align-01 equal=36 divergent=0
+[PASS] lbu-align-01 equal=32 divergent=0
+[PASS] lh-align-01 equal=32 divergent=0
+[PASS] lhu-align-01 equal=32 divergent=0
+[PASS] lui-01 equal=64 divergent=0
+[PASS] lw-align-01 equal=32 divergent=0
+[SIGNATURE_MISMATCH] misalign-beq-01 equal=63 divergent=5
+[SIGNATURE_MISMATCH] misalign-bge-01 equal=63 divergent=5
+[SIGNATURE_MISMATCH] misalign-bgeu-01 equal=63 divergent=5
+[SIGNATURE_MISMATCH] misalign-blt-01 equal=63 divergent=5
+[SIGNATURE_MISMATCH] misalign-bltu-01 equal=63 divergent=5
+[SIGNATURE_MISMATCH] misalign-bne-01 equal=63 divergent=5
+[SIGNATURE_MISMATCH] misalign-jal-01 equal=63 divergent=5
+[PASS] misalign-lh-01 equal=68 divergent=0
+[PASS] misalign-lhu-01 equal=68 divergent=0
+[PASS] misalign-lw-01 equal=68 divergent=0
+[PASS] misalign-sh-01 equal=68 divergent=0
+[PASS] misalign-sw-01 equal=68 divergent=0
+[PASS] misalign1-jalr-01 equal=68 divergent=0
+[SIGNATURE_MISMATCH] misalign2-jalr-01 equal=63 divergent=5
+[PASS] or-01 equal=588 divergent=0
+[PASS] ori-01 equal=560 divergent=0
+[PASS] sb-align-01 equal=72 divergent=0
+[PASS] sh-align-01 equal=72 divergent=0
+[PASS] sll-01 equal=92 divergent=0
+[PASS] slli-01 equal=88 divergent=0
+[PASS] slt-01 equal=584 divergent=0
+[PASS] slti-01 equal=560 divergent=0
+[PASS] sltiu-01 equal=700 divergent=0
+[PASS] sltu-01 equal=724 divergent=0
+[PASS] sra-01 equal=92 divergent=0
+[PASS] srai-01 equal=88 divergent=0
+[PASS] srl-01 equal=92 divergent=0
+[PASS] srli-01 equal=92 divergent=0
+[PASS] sub-01 equal=592 divergent=0
+[PASS] sw-align-01 equal=68 divergent=0
+[PASS] xor-01 equal=588 divergent=0
+[PASS] xori-01 equal=568 divergent=0
+
+Report: synopsys/uvm/results/item8_spike/batch/full_execution/comparison.tsv
