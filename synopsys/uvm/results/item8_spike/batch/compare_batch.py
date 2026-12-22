@@ -45,6 +45,8 @@ def compare_one(row, references):
         return result
 
     dump_path = Path(row["dump"])
+    if not dump_path.is_absolute():
+        dump_path = Path(args.results).resolve().parent / dump_path
 
     if not dump_path.exists():
         result["comparison"] = "DUMP_MISSING"

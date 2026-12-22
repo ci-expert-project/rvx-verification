@@ -86,7 +86,7 @@ def run_test(spike, elf, output, timeout):
             result["marker"] = "0x%08X" % marker
             result["start"] = "0x%08X" % start
             result["end"] = "0x%08X" % end
-            result["dump"] = str(dump)
+            result["dump"] = str(dump.relative_to(output))
 
             if marker != 1:
                 result["status"] = "MARKER_NOT_REACHED"

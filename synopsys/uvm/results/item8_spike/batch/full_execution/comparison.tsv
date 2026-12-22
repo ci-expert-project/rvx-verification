@@ -1,55 +1,55 @@
 test	status	comparison	expected_words	actual_words	equal	divergent	first_mismatch	start	end	dump
-add-01	EXECUTION_PASS	PASS	588	588	588	0		0x00004010	0x00004940	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/add-01/mem.0x0.bin
-addi-01	EXECUTION_PASS	PASS	564	564	564	0		0x00003010	0x000038E0	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/addi-01/mem.0x0.bin
-and-01	EXECUTION_PASS	PASS	584	584	584	0		0x00004010	0x00004930	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/and-01/mem.0x0.bin
-andi-01	EXECUTION_PASS	PASS	564	564	564	0		0x00003010	0x000038E0	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/andi-01/mem.0x0.bin
-auipc-01	EXECUTION_PASS	PASS	64	64	64	0		0x00001010	0x00001110	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/auipc-01/mem.0x0.bin
-beq-01	EXECUTION_PASS	PASS	584	584	584	0		0x00038010	0x00038930	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/beq-01/mem.0x0.bin
-bge-01	EXECUTION_PASS	PASS	592	592	592	0		0x00039010	0x00039950	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/bge-01/mem.0x0.bin
-bgeu-01	EXECUTION_PASS	PASS	728	728	728	0		0x00049010	0x00049B70	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/bgeu-01/mem.0x0.bin
-blt-01	EXECUTION_PASS	PASS	580	580	580	0		0x00037010	0x00037920	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/blt-01/mem.0x0.bin
-bltu-01	EXECUTION_PASS	PASS	728	728	728	0		0x0004A010	0x0004AB70	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/bltu-01/mem.0x0.bin
-bne-01	EXECUTION_PASS	PASS	584	584	584	0		0x00038010	0x00038930	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/bne-01/mem.0x0.bin
-ebreak	EXECUTION_PASS	PASS	8	8	8	0		0x00001070	0x00001090	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/ebreak/mem.0x0.bin
-ecall	EXECUTION_PASS	PASS	8	8	8	0		0x00001070	0x00001090	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/ecall/mem.0x0.bin
-fence-01	EXECUTION_PASS	PASS	4	4	4	0		0x00001010	0x00001020	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/fence-01/mem.0x0.bin
-jal-01	EXECUTION_PASS	PASS	32	32	32	0		0x001AC010	0x001AC090	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/jal-01/mem.0x0.bin
-jalr-01	EXECUTION_PASS	PASS	36	36	36	0		0x00001010	0x000010A0	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/jalr-01/mem.0x0.bin
-lb-align-01	EXECUTION_PASS	PASS	36	36	36	0		0x00001010	0x000010A0	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/lb-align-01/mem.0x0.bin
-lbu-align-01	EXECUTION_PASS	PASS	32	32	32	0		0x00001010	0x00001090	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/lbu-align-01/mem.0x0.bin
-lh-align-01	EXECUTION_PASS	PASS	32	32	32	0		0x00001010	0x00001090	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/lh-align-01/mem.0x0.bin
-lhu-align-01	EXECUTION_PASS	PASS	32	32	32	0		0x00001010	0x00001090	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/lhu-align-01/mem.0x0.bin
-lui-01	EXECUTION_PASS	PASS	64	64	64	0		0x00001010	0x00001110	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/lui-01/mem.0x0.bin
-lw-align-01	EXECUTION_PASS	PASS	32	32	32	0		0x00001010	0x00001090	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/lw-align-01/mem.0x0.bin
-misalign-beq-01	EXECUTION_PASS	SIGNATURE_MISMATCH	68	68	63	5	0:actual=0x00000000:expected=0x00000003	0x00001080	0x00001190	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/misalign-beq-01/mem.0x0.bin
-misalign-bge-01	EXECUTION_PASS	SIGNATURE_MISMATCH	68	68	63	5	0:actual=0x00000000:expected=0x00000003	0x00001080	0x00001190	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/misalign-bge-01/mem.0x0.bin
-misalign-bgeu-01	EXECUTION_PASS	SIGNATURE_MISMATCH	68	68	63	5	0:actual=0x00000000:expected=0x00000001	0x00001080	0x00001190	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/misalign-bgeu-01/mem.0x0.bin
-misalign-blt-01	EXECUTION_PASS	SIGNATURE_MISMATCH	68	68	63	5	0:actual=0x00000000:expected=0x00000003	0x00001080	0x00001190	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/misalign-blt-01/mem.0x0.bin
-misalign-bltu-01	EXECUTION_PASS	SIGNATURE_MISMATCH	68	68	63	5	0:actual=0x00000000:expected=0x00000001	0x00001080	0x00001190	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/misalign-bltu-01/mem.0x0.bin
-misalign-bne-01	EXECUTION_PASS	SIGNATURE_MISMATCH	68	68	63	5	0:actual=0x00000000:expected=0x00000003	0x00001080	0x00001190	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/misalign-bne-01/mem.0x0.bin
-misalign-jal-01	EXECUTION_PASS	SIGNATURE_MISMATCH	68	68	63	5	0:actual=0x56FF75D1:expected=0x0000002B	0x00001080	0x00001190	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/misalign-jal-01/mem.0x0.bin
-misalign-lh-01	EXECUTION_PASS	PASS	68	68	68	0		0x00001080	0x00001190	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/misalign-lh-01/mem.0x0.bin
-misalign-lhu-01	EXECUTION_PASS	PASS	68	68	68	0		0x00001080	0x00001190	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/misalign-lhu-01/mem.0x0.bin
-misalign-lw-01	EXECUTION_PASS	PASS	68	68	68	0		0x00001080	0x00001190	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/misalign-lw-01/mem.0x0.bin
-misalign-sh-01	EXECUTION_PASS	PASS	68	68	68	0		0x00001080	0x00001190	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/misalign-sh-01/mem.0x0.bin
-misalign-sw-01	EXECUTION_PASS	PASS	68	68	68	0		0x00001080	0x00001190	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/misalign-sw-01/mem.0x0.bin
-misalign1-jalr-01	EXECUTION_PASS	PASS	68	68	68	0		0x00001080	0x00001190	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/misalign1-jalr-01/mem.0x0.bin
-misalign2-jalr-01	EXECUTION_PASS	SIGNATURE_MISMATCH	68	68	63	5	0:actual=0x00000002:expected=0x00000017	0x00001080	0x00001190	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/misalign2-jalr-01/mem.0x0.bin
-or-01	EXECUTION_PASS	PASS	588	588	588	0		0x00004010	0x00004940	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/or-01/mem.0x0.bin
-ori-01	EXECUTION_PASS	PASS	560	560	560	0		0x00003010	0x000038D0	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/ori-01/mem.0x0.bin
-sb-align-01	EXECUTION_PASS	PASS	72	72	72	0		0x00001010	0x00001130	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/sb-align-01/mem.0x0.bin
-sh-align-01	EXECUTION_PASS	PASS	72	72	72	0		0x00001010	0x00001130	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/sh-align-01/mem.0x0.bin
-sll-01	EXECUTION_PASS	PASS	92	92	92	0		0x00001010	0x00001180	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/sll-01/mem.0x0.bin
-slli-01	EXECUTION_PASS	PASS	88	88	88	0		0x00001010	0x00001170	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/slli-01/mem.0x0.bin
-slt-01	EXECUTION_PASS	PASS	584	584	584	0		0x00004010	0x00004930	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/slt-01/mem.0x0.bin
-slti-01	EXECUTION_PASS	PASS	560	560	560	0		0x00003010	0x000038D0	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/slti-01/mem.0x0.bin
-sltiu-01	EXECUTION_PASS	PASS	700	700	700	0		0x00003010	0x00003B00	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/sltiu-01/mem.0x0.bin
-sltu-01	EXECUTION_PASS	PASS	724	724	724	0		0x00004010	0x00004B60	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/sltu-01/mem.0x0.bin
-sra-01	EXECUTION_PASS	PASS	92	92	92	0		0x00001010	0x00001180	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/sra-01/mem.0x0.bin
-srai-01	EXECUTION_PASS	PASS	88	88	88	0		0x00001010	0x00001170	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/srai-01/mem.0x0.bin
-srl-01	EXECUTION_PASS	PASS	92	92	92	0		0x00001010	0x00001180	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/srl-01/mem.0x0.bin
-srli-01	EXECUTION_PASS	PASS	92	92	92	0		0x00001010	0x00001180	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/srli-01/mem.0x0.bin
-sub-01	EXECUTION_PASS	PASS	592	592	592	0		0x00004010	0x00004950	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/sub-01/mem.0x0.bin
-sw-align-01	EXECUTION_PASS	PASS	68	68	68	0		0x00001010	0x00001120	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/sw-align-01/mem.0x0.bin
-xor-01	EXECUTION_PASS	PASS	588	588	588	0		0x00004010	0x00004940	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/xor-01/mem.0x0.bin
-xori-01	EXECUTION_PASS	PASS	568	568	568	0		0x00003010	0x000038F0	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/full_execution/xori-01/mem.0x0.bin
+add-01	EXECUTION_PASS	PASS	588	588	588	0		0x00004010	0x00004940	synopsys/uvm/results/item8_spike/batch/full_execution/add-01/mem.0x0.bin
+addi-01	EXECUTION_PASS	PASS	564	564	564	0		0x00003010	0x000038E0	synopsys/uvm/results/item8_spike/batch/full_execution/addi-01/mem.0x0.bin
+and-01	EXECUTION_PASS	PASS	584	584	584	0		0x00004010	0x00004930	synopsys/uvm/results/item8_spike/batch/full_execution/and-01/mem.0x0.bin
+andi-01	EXECUTION_PASS	PASS	564	564	564	0		0x00003010	0x000038E0	synopsys/uvm/results/item8_spike/batch/full_execution/andi-01/mem.0x0.bin
+auipc-01	EXECUTION_PASS	PASS	64	64	64	0		0x00001010	0x00001110	synopsys/uvm/results/item8_spike/batch/full_execution/auipc-01/mem.0x0.bin
+beq-01	EXECUTION_PASS	PASS	584	584	584	0		0x00038010	0x00038930	synopsys/uvm/results/item8_spike/batch/full_execution/beq-01/mem.0x0.bin
+bge-01	EXECUTION_PASS	PASS	592	592	592	0		0x00039010	0x00039950	synopsys/uvm/results/item8_spike/batch/full_execution/bge-01/mem.0x0.bin
+bgeu-01	EXECUTION_PASS	PASS	728	728	728	0		0x00049010	0x00049B70	synopsys/uvm/results/item8_spike/batch/full_execution/bgeu-01/mem.0x0.bin
+blt-01	EXECUTION_PASS	PASS	580	580	580	0		0x00037010	0x00037920	synopsys/uvm/results/item8_spike/batch/full_execution/blt-01/mem.0x0.bin
+bltu-01	EXECUTION_PASS	PASS	728	728	728	0		0x0004A010	0x0004AB70	synopsys/uvm/results/item8_spike/batch/full_execution/bltu-01/mem.0x0.bin
+bne-01	EXECUTION_PASS	PASS	584	584	584	0		0x00038010	0x00038930	synopsys/uvm/results/item8_spike/batch/full_execution/bne-01/mem.0x0.bin
+ebreak	EXECUTION_PASS	PASS	8	8	8	0		0x00001070	0x00001090	synopsys/uvm/results/item8_spike/batch/full_execution/ebreak/mem.0x0.bin
+ecall	EXECUTION_PASS	PASS	8	8	8	0		0x00001070	0x00001090	synopsys/uvm/results/item8_spike/batch/full_execution/ecall/mem.0x0.bin
+fence-01	EXECUTION_PASS	PASS	4	4	4	0		0x00001010	0x00001020	synopsys/uvm/results/item8_spike/batch/full_execution/fence-01/mem.0x0.bin
+jal-01	EXECUTION_PASS	PASS	32	32	32	0		0x001AC010	0x001AC090	synopsys/uvm/results/item8_spike/batch/full_execution/jal-01/mem.0x0.bin
+jalr-01	EXECUTION_PASS	PASS	36	36	36	0		0x00001010	0x000010A0	synopsys/uvm/results/item8_spike/batch/full_execution/jalr-01/mem.0x0.bin
+lb-align-01	EXECUTION_PASS	PASS	36	36	36	0		0x00001010	0x000010A0	synopsys/uvm/results/item8_spike/batch/full_execution/lb-align-01/mem.0x0.bin
+lbu-align-01	EXECUTION_PASS	PASS	32	32	32	0		0x00001010	0x00001090	synopsys/uvm/results/item8_spike/batch/full_execution/lbu-align-01/mem.0x0.bin
+lh-align-01	EXECUTION_PASS	PASS	32	32	32	0		0x00001010	0x00001090	synopsys/uvm/results/item8_spike/batch/full_execution/lh-align-01/mem.0x0.bin
+lhu-align-01	EXECUTION_PASS	PASS	32	32	32	0		0x00001010	0x00001090	synopsys/uvm/results/item8_spike/batch/full_execution/lhu-align-01/mem.0x0.bin
+lui-01	EXECUTION_PASS	PASS	64	64	64	0		0x00001010	0x00001110	synopsys/uvm/results/item8_spike/batch/full_execution/lui-01/mem.0x0.bin
+lw-align-01	EXECUTION_PASS	PASS	32	32	32	0		0x00001010	0x00001090	synopsys/uvm/results/item8_spike/batch/full_execution/lw-align-01/mem.0x0.bin
+misalign-beq-01	EXECUTION_PASS	SIGNATURE_MISMATCH	68	68	63	5	0:actual=0x00000000:expected=0x00000003	0x00001080	0x00001190	synopsys/uvm/results/item8_spike/batch/full_execution/misalign-beq-01/mem.0x0.bin
+misalign-bge-01	EXECUTION_PASS	SIGNATURE_MISMATCH	68	68	63	5	0:actual=0x00000000:expected=0x00000003	0x00001080	0x00001190	synopsys/uvm/results/item8_spike/batch/full_execution/misalign-bge-01/mem.0x0.bin
+misalign-bgeu-01	EXECUTION_PASS	SIGNATURE_MISMATCH	68	68	63	5	0:actual=0x00000000:expected=0x00000001	0x00001080	0x00001190	synopsys/uvm/results/item8_spike/batch/full_execution/misalign-bgeu-01/mem.0x0.bin
+misalign-blt-01	EXECUTION_PASS	SIGNATURE_MISMATCH	68	68	63	5	0:actual=0x00000000:expected=0x00000003	0x00001080	0x00001190	synopsys/uvm/results/item8_spike/batch/full_execution/misalign-blt-01/mem.0x0.bin
+misalign-bltu-01	EXECUTION_PASS	SIGNATURE_MISMATCH	68	68	63	5	0:actual=0x00000000:expected=0x00000001	0x00001080	0x00001190	synopsys/uvm/results/item8_spike/batch/full_execution/misalign-bltu-01/mem.0x0.bin
+misalign-bne-01	EXECUTION_PASS	SIGNATURE_MISMATCH	68	68	63	5	0:actual=0x00000000:expected=0x00000003	0x00001080	0x00001190	synopsys/uvm/results/item8_spike/batch/full_execution/misalign-bne-01/mem.0x0.bin
+misalign-jal-01	EXECUTION_PASS	SIGNATURE_MISMATCH	68	68	63	5	0:actual=0x56FF75D1:expected=0x0000002B	0x00001080	0x00001190	synopsys/uvm/results/item8_spike/batch/full_execution/misalign-jal-01/mem.0x0.bin
+misalign-lh-01	EXECUTION_PASS	PASS	68	68	68	0		0x00001080	0x00001190	synopsys/uvm/results/item8_spike/batch/full_execution/misalign-lh-01/mem.0x0.bin
+misalign-lhu-01	EXECUTION_PASS	PASS	68	68	68	0		0x00001080	0x00001190	synopsys/uvm/results/item8_spike/batch/full_execution/misalign-lhu-01/mem.0x0.bin
+misalign-lw-01	EXECUTION_PASS	PASS	68	68	68	0		0x00001080	0x00001190	synopsys/uvm/results/item8_spike/batch/full_execution/misalign-lw-01/mem.0x0.bin
+misalign-sh-01	EXECUTION_PASS	PASS	68	68	68	0		0x00001080	0x00001190	synopsys/uvm/results/item8_spike/batch/full_execution/misalign-sh-01/mem.0x0.bin
+misalign-sw-01	EXECUTION_PASS	PASS	68	68	68	0		0x00001080	0x00001190	synopsys/uvm/results/item8_spike/batch/full_execution/misalign-sw-01/mem.0x0.bin
+misalign1-jalr-01	EXECUTION_PASS	PASS	68	68	68	0		0x00001080	0x00001190	synopsys/uvm/results/item8_spike/batch/full_execution/misalign1-jalr-01/mem.0x0.bin
+misalign2-jalr-01	EXECUTION_PASS	SIGNATURE_MISMATCH	68	68	63	5	0:actual=0x00000002:expected=0x00000017	0x00001080	0x00001190	synopsys/uvm/results/item8_spike/batch/full_execution/misalign2-jalr-01/mem.0x0.bin
+or-01	EXECUTION_PASS	PASS	588	588	588	0		0x00004010	0x00004940	synopsys/uvm/results/item8_spike/batch/full_execution/or-01/mem.0x0.bin
+ori-01	EXECUTION_PASS	PASS	560	560	560	0		0x00003010	0x000038D0	synopsys/uvm/results/item8_spike/batch/full_execution/ori-01/mem.0x0.bin
+sb-align-01	EXECUTION_PASS	PASS	72	72	72	0		0x00001010	0x00001130	synopsys/uvm/results/item8_spike/batch/full_execution/sb-align-01/mem.0x0.bin
+sh-align-01	EXECUTION_PASS	PASS	72	72	72	0		0x00001010	0x00001130	synopsys/uvm/results/item8_spike/batch/full_execution/sh-align-01/mem.0x0.bin
+sll-01	EXECUTION_PASS	PASS	92	92	92	0		0x00001010	0x00001180	synopsys/uvm/results/item8_spike/batch/full_execution/sll-01/mem.0x0.bin
+slli-01	EXECUTION_PASS	PASS	88	88	88	0		0x00001010	0x00001170	synopsys/uvm/results/item8_spike/batch/full_execution/slli-01/mem.0x0.bin
+slt-01	EXECUTION_PASS	PASS	584	584	584	0		0x00004010	0x00004930	synopsys/uvm/results/item8_spike/batch/full_execution/slt-01/mem.0x0.bin
+slti-01	EXECUTION_PASS	PASS	560	560	560	0		0x00003010	0x000038D0	synopsys/uvm/results/item8_spike/batch/full_execution/slti-01/mem.0x0.bin
+sltiu-01	EXECUTION_PASS	PASS	700	700	700	0		0x00003010	0x00003B00	synopsys/uvm/results/item8_spike/batch/full_execution/sltiu-01/mem.0x0.bin
+sltu-01	EXECUTION_PASS	PASS	724	724	724	0		0x00004010	0x00004B60	synopsys/uvm/results/item8_spike/batch/full_execution/sltu-01/mem.0x0.bin
+sra-01	EXECUTION_PASS	PASS	92	92	92	0		0x00001010	0x00001180	synopsys/uvm/results/item8_spike/batch/full_execution/sra-01/mem.0x0.bin
+srai-01	EXECUTION_PASS	PASS	88	88	88	0		0x00001010	0x00001170	synopsys/uvm/results/item8_spike/batch/full_execution/srai-01/mem.0x0.bin
+srl-01	EXECUTION_PASS	PASS	92	92	92	0		0x00001010	0x00001180	synopsys/uvm/results/item8_spike/batch/full_execution/srl-01/mem.0x0.bin
+srli-01	EXECUTION_PASS	PASS	92	92	92	0		0x00001010	0x00001180	synopsys/uvm/results/item8_spike/batch/full_execution/srli-01/mem.0x0.bin
+sub-01	EXECUTION_PASS	PASS	592	592	592	0		0x00004010	0x00004950	synopsys/uvm/results/item8_spike/batch/full_execution/sub-01/mem.0x0.bin
+sw-align-01	EXECUTION_PASS	PASS	68	68	68	0		0x00001010	0x00001120	synopsys/uvm/results/item8_spike/batch/full_execution/sw-align-01/mem.0x0.bin
+xor-01	EXECUTION_PASS	PASS	588	588	588	0		0x00004010	0x00004940	synopsys/uvm/results/item8_spike/batch/full_execution/xor-01/mem.0x0.bin
+xori-01	EXECUTION_PASS	PASS	568	568	568	0		0x00003010	0x000038F0	synopsys/uvm/results/item8_spike/batch/full_execution/xori-01/mem.0x0.bin
