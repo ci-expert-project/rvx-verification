@@ -1,0 +1,5 @@
+test	status	comparison	expected_words	actual_words	equal	divergent	first_mismatch	start	end	dump
+add-01	EXECUTION_PASS	PASS	588	588	588	0		0x00004010	0x00004940	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/pilot_execution/add-01/mem.0x0.bin
+beq-01	EXECUTION_PASS	PASS	584	584	584	0		0x00038010	0x00038930	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/pilot_execution/beq-01/mem.0x0.bin
+jal-01	EXECUTION_PASS	PASS	32	32	32	0		0x001AC010	0x001AC090	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/pilot_execution/jal-01/mem.0x0.bin
+lw-align-01	EXECUTION_PASS	PASS	32	32	32	0		0x00001010	0x00001090	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/pilot_execution/lw-align-01/mem.0x0.bin
