@@ -24,7 +24,7 @@ def read_reference(path):
     return words
 
 
-def compare_one(row, references):
+def compare_one(row, references, results_dir):
     name = row["test"]
     result = dict(row)
 
@@ -46,7 +46,7 @@ def compare_one(row, references):
 
     dump_path = Path(row["dump"])
     if not dump_path.is_absolute():
-        dump_path = Path(args.results).resolve().parent / dump_path
+        dump_path = results_dir / dump_path
 
     if not dump_path.exists():
         result["comparison"] = "DUMP_MISSING"
@@ -119,7 +119,7 @@ def main():
         rows = list(csv.DictReader(file, delimiter="\t"))
 
     compared = [
-        compare_one(row, references)
+        compare_one(row, references, results_path.resolve().parent)
         for row in rows
     ]
 

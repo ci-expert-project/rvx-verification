@@ -1,5 +1,0 @@
-test	status	returncode	marker	start	end	signature_words	dump
-add-01	EXECUTION_PASS	0	0x00000001	0x00004010	0x00004940	588	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/pilot_execution/add-01/mem.0x0.bin
-beq-01	EXECUTION_PASS	0	0x00000001	0x00038010	0x00038930	584	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/pilot_execution/beq-01/mem.0x0.bin
-jal-01	EXECUTION_PASS	0	0x00000001	0x001AC010	0x001AC090	32	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/pilot_execution/jal-01/mem.0x0.bin
-lw-align-01	EXECUTION_PASS	0	0x00000001	0x00001010	0x00001090	32	/home/joao.oliveira/Documents/Synopsys/RISC-V/rvx-verification/synopsys/uvm/results/item8_spike/batch/pilot_execution/lw-align-01/mem.0x0.bin
