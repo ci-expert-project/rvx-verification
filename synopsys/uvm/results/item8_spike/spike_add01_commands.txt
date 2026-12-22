@@ -1,0 +1,7 @@
+until mem 1000 1
+pc 0
+mem 1ffc
+mem 1ff8
+mem 1000
+dump
+quit
