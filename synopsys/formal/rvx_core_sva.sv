@@ -172,6 +172,25 @@ module rvx_core_sva (
     clock_enable && current_state == STATE_OPERATING && take_trap && !sync_trap &&
     !load_commit_cycle && !store_commit_cycle;
 
+  // A memory response commits the access before an interrupt may be taken.
+  logic irq_memory_commit;
+  assign irq_memory_commit =
+    clock_enable && current_state == STATE_OPERATING &&
+    csr_mstatus_mie && interrupt_pending && !sync_trap &&
+    (load_commit_cycle || store_commit_cycle);
+
+  ast_irq_deferred_on_mem_commit: assert property (
+    irq_memory_commit |-> !take_trap
+  );
+
+  cov_irq_on_load_commit: cover property (
+    irq_memory_commit && load_commit_cycle
+  );
+
+  cov_irq_on_store_commit: cover property (
+    irq_memory_commit && store_commit_cycle
+  );
+
   // Address of the instruction interrupted by the last irq_taken
   logic [31:0] irq_pc;
 
@@ -441,6 +460,25 @@ module rvx_core_sva (
 
   ast_csr_nonexistent_illegal: assert property (
     csrxxx && !csr_exists(instruction_csr_address) |-> illegal_instruction
+  );
+
+  function automatic logic csr_is_mhpm(input logic [11:0] a);
+    return (a >= 12'hB03 && a <= 12'hB1F) ||
+           (a >= 12'hB83 && a <= 12'hB9F) ||
+           (a >= 12'h323 && a <= 12'h33F);
+  endfunction
+
+  ast_mhpm_csr_read_zero: assert property (
+    csrxxx && !csr_is_write && csr_is_mhpm(instruction_csr_address)
+    |-> !illegal_instruction && csr_data_out == 32'b0
+  );
+
+  cov_mhpmcounter3_read: cover property (
+    csrxxx && !csr_is_write && instruction_csr_address == 12'hB03
+  );
+
+  cov_mhpmevent3_read: cover property (
+    csrxxx && !csr_is_write && instruction_csr_address == 12'h323
   );
 
   // ----------------------------------------------------------------------------

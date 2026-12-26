@@ -39,7 +39,7 @@ O testbench de simulação (`synopsys/tb/*.sv`) **não** entra no fluxo formal: 
 
 ## 3. Propriedades Implementadas
 
-O checker tem **51 asserções e 11 covers**. Cada propriedade está ligada a um requisito da matriz de rastreabilidade ([matriz_rastreabilidade.md](matriz_rastreabilidade.md), plano `synopsys/plan/rvx.hvp`).
+O checker no baseline de 14/12/2026 tinha **51 asserções e 11 covers**. Esta revisão acrescenta a verificação do adiamento de interrupções durante o commit de load/store e a leitura dos CSRs `mhpm*` como zero; esses resultados precisam ser atualizados após uma nova execução formal. Cada propriedade está ligada a um requisito da matriz de rastreabilidade ([matriz_rastreabilidade.md](matriz_rastreabilidade.md), plano `synopsys/plan/rvx.hvp`).
 
 | Área | Propriedades | O que verificam |
 | :--- | :--- | :--- |
@@ -47,8 +47,8 @@ O checker tem **51 asserções e 11 covers**. Cada propriedade está ligada a um
 | Exceções: `mcause`/`mtval` | `ast_mcause_ecall`, `_ebreak`, `_illegal`, `_misaligned_fetch`, `_misaligned_load`, `_misaligned_store`; `ast_mtval_misaligned_fetch`, `_load_store` | código de cada causa e endereço da falha |
 | Trap preciso | `ast_no_rd_write_on_exception`, `_misaligned_fetch`, `_illegal`, `_misaligned_load` | a instrução que gera exceção não escreve em `rd` |
 | Fluxo de controle | `ast_pc_to_trap_vector`, `ast_mret_to_mepc` | desvio para o `mtvec` e retorno do `mret` |
-| Interrupções | `ast_irq_requires_enable`, `ast_irq_mcause_flag`, `ast_irq_mcause_code`, `ast_trap_entry_mstatus`, `ast_mret_mstatus`, `ast_irq_replays_load_store`, `ast_irq_no_double_execution`, `ast_irq_no_double_csr_write` | habilitação, código e prioridade, `MIE`/`MPIE`, reexecução correta da instrução interrompida |
-| CSRs | `ast_ro_csr_write_illegal`, `ast_csr_nonexistent_illegal`, `ast_csr_mscratch_write`, `ast_csr_read_old_value`, `ast_mscratch_stable` | exceções de acesso, semântica de CSRRW/S/C, `mscratch` |
+| Interrupções | `ast_irq_requires_enable`, `ast_irq_mcause_flag`, `ast_irq_mcause_code`, `ast_trap_entry_mstatus`, `ast_mret_mstatus`, `ast_irq_replays_load_store`, `ast_irq_no_double_execution`, `ast_irq_no_double_csr_write`, `ast_irq_deferred_on_mem_commit` | habilitação, código e prioridade, `MIE`/`MPIE`, reexecução correta da instrução interrompida e adiamento no commit |
+| CSRs | `ast_ro_csr_write_illegal`, `ast_csr_nonexistent_illegal`, `ast_mhpm_csr_read_zero`, `ast_csr_mscratch_write`, `ast_csr_read_old_value`, `ast_mscratch_stable` | exceções de acesso, leitura zero da faixa `mhpm*`, semântica de CSRRW/S/C, `mscratch` |
 | Contadores | `ast_mcycle_increments`, `ast_minstret_no_count_on_trap`, `ast_minstret_no_count_while_waiting`, `ast_minstret_counts_retired` | `mcycle` +1 por ciclo; `minstret` +1 por instrução concluída |
 | ISA RV32I | `ast_isa_alu_result`, `_link_address`, `_branch_target`, `_jump_target`, `_store_access`, `_load_result`, `_regfile_rs1`, `_regfile_rs2` | modelo de referência: resultado de ALU/LUI/AUIPC, alvos de saltos, lanes de load/store, banco de registradores |
 | Barramento | `ast_bus_no_read_and_write`, `_read_hold`, `_write_hold`, `_write_strobe`, `_word_aligned` | protocolo request/response e alinhamento dos acessos com efeito |
@@ -88,7 +88,7 @@ Conclusões:
 2. **As 8 falhas `misalign-*` da regressão são esperadas.** O próprio RVX as lista em `expected_to_fail` (`dut/rvx/hardware/tests/core/vivado/unit_tests.v`). As referências foram geradas em um alvo com IALIGN = 16 (extensão C). O RVX (RV32I, IALIGN = 32) gera o trap *instruction-address-misaligned*, como a especificação exige para um núcleo sem C.
 3. **Os bugs se concentram no tratamento de traps:** efeitos colaterais não cancelados (Bugs 1, 2, 6), a entrada no trap com interrupção pendente (Bugs 3 e 4) e a validação de acesso a CSRs (Bugs 5 e 7).
 
-**Estado atual do fork (14/12/2026):** o relatório core atualizado contém 51/51 assertions provadas e 11/11 covers alcançados. Em todos os módulos, são 120 assertions provadas e 41 covers alcançados, sem falsified, vacuous, uncoverable ou inconclusive. O dashboard HVP deve ser regenerado após cada regressão formal para mostrar esses resultados.
+**Baseline do fork (14/12/2026):** o relatório core contém 51/51 assertions provadas e 11/11 covers alcançados. A soma dos relatórios por módulo é 120 assertions provadas e 41 covers alcançados; o dashboard HVP registra 122 proven e 41 covered porque conta duas propriedades usadas em mais de um requisito (`ast_irq_mcause_code` e `ast_ram_data_integrity`) em cada associação. Na execução desta revisão, os relatórios por módulo somam 122 assertions únicas e 45 covers. O HVP registra 124 proven e 45 covered pelo mesmo motivo; falsified, uncoverable, vacuous e inconclusive são zero. O resumo dos dois resultados está em [pr7-validation-baseline.md](reports/pr7-validation-baseline.md). O dashboard HVP deve ser regenerado após cada regressão formal.
 
 ---
 

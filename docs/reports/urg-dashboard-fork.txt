@@ -1,0 +1,31 @@
+Dashboard
+
+Date: Sat Dec 26 16:13:38 2026
+
+
+Version: W-2024.09-SP2-3
+Command line: urg -full64 -dir synopsys/coverage/fork/recheck/design.vdb synopsys/coverage/fork/recheck/database/add-01.vdb synopsys/coverage/fork/recheck/database/addi-01.vdb synopsys/coverage/fork/recheck/database/and-01.vdb synopsys/coverage/fork/recheck/database/andi-01.vdb synopsys/coverage/fork/recheck/database/auipc-01.vdb synopsys/coverage/fork/recheck/database/beq-01.vdb synopsys/coverage/fork/recheck/database/bge-01.vdb synopsys/coverage/fork/recheck/database/bgeu-01.vdb synopsys/coverage/fork/recheck/database/blt-01.vdb synopsys/coverage/fork/recheck/database/bltu-01.vdb synopsys/coverage/fork/recheck/database/bne-01.vdb synopsys/coverage/fork/recheck/database/ebreak.vdb synopsys/coverage/fork/recheck/database/ecall.vdb synopsys/coverage/fork/recheck/database/fence-01.vdb synopsys/coverage/fork/recheck/database/jal-01.vdb synopsys/coverage/fork/recheck/database/jalr-01.vdb synopsys/coverage/fork/recheck/database/lb-align-01.vdb synopsys/coverage/fork/recheck/database/lbu-align-01.vdb synopsys/coverage/fork/recheck/database/lh-align-01.vdb synopsys/coverage/fork/recheck/database/lhu-align-01.vdb synopsys/coverage/fork/recheck/database/lui-01.vdb synopsys/coverage/fork/recheck/database/lw-align-01.vdb synopsys/coverage/fork/recheck/database/misalign1-jalr-01.vdb synopsys/coverage/fork/recheck/database/misalign2-jalr-01.vdb synopsys/coverage/fork/recheck/database/misalign-beq-01.vdb synopsys/coverage/fork/recheck/database/misalign-bge-01.vdb synopsys/coverage/fork/recheck/database/misalign-bgeu-01.vdb synopsys/coverage/fork/recheck/database/misalign-blt-01.vdb synopsys/coverage/fork/recheck/database/misalign-bltu-01.vdb synopsys/coverage/fork/recheck/database/misalign-bne-01.vdb synopsys/coverage/fork/recheck/database/misalign-jal-01.vdb synopsys/coverage/fork/recheck/database/misalign-lh-01.vdb synopsys/coverage/fork/recheck/database/misalign-lhu-01.vdb synopsys/coverage/fork/recheck/database/misalign-lw-01.vdb synopsys/coverage/fork/recheck/database/misalign-sh-01.vdb synopsys/coverage/fork/recheck/database/misalign-sw-01.vdb synopsys/coverage/fork/recheck/database/or-01.vdb synopsys/coverage/fork/recheck/database/ori-01.vdb synopsys/coverage/fork/recheck/database/sb-align-01.vdb synopsys/coverage/fork/recheck/database/sh-align-01.vdb synopsys/coverage/fork/recheck/database/sll-01.vdb synopsys/coverage/fork/recheck/database/slli-01.vdb synopsys/coverage/fork/recheck/database/slt-01.vdb synopsys/coverage/fork/recheck/database/slti-01.vdb synopsys/coverage/fork/recheck/database/sltiu-01.vdb synopsys/coverage/fork/recheck/database/sltu-01.vdb synopsys/coverage/fork/recheck/database/sra-01.vdb synopsys/coverage/fork/recheck/database/srai-01.vdb synopsys/coverage/fork/recheck/database/srl-01.vdb synopsys/coverage/fork/recheck/database/srli-01.vdb synopsys/coverage/fork/recheck/database/sub-01.vdb synopsys/coverage/fork/recheck/database/sw-align-01.vdb synopsys/coverage/fork/recheck/database/xor-01.vdb synopsys/coverage/fork/recheck/database/xori-01.vdb -tests synopsys/coverage/fork/recheck/all_tests.txt -plan synopsys/plan/rvx.hvp -userdata synopsys/plan/rvx_formal_fork.data -report synopsys/coverage/fork/recheck/report -metric line+cond+branch+tgl+fsm -format both -log synopsys/coverage/fork/recheck/merge.log
+Number of tests: 54
+
+-------------------------------------------------------------------------------
+Scores for Verification Plan
+formal proven covered falsified uncoverable vacuous inconclusive NAME
+169    124    45      0         0           0       0            rvx
+
+
+-------------------------------------------------------------------------------
+Total Coverage Summary
+SCORE  LINE   COND   TOGGLE FSM    BRANCH
+ 72.27  82.94  73.99  65.72  62.50  76.21
+
+
+-------------------------------------------------------------------------------
+Hierarchical coverage data for top-level instances
+SCORE  LINE   COND   TOGGLE FSM    BRANCH NAME
+ 72.27  82.94  73.99  65.72  62.50  76.21 rvx_core_tb
+
+
+-------------------------------------------------------------------------------
+Total Module Definition Coverage Summary
+SCORE  LINE   COND   TOGGLE FSM    BRANCH
+ 72.27  82.94  73.99  65.72  62.50  76.21

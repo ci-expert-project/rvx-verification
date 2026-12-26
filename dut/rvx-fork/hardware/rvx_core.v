@@ -850,6 +850,9 @@ module rvx_core #(
     (instruction_csr_address == MINSTRET) ||
     (instruction_csr_address == MCYCLEH) ||
     (instruction_csr_address == MINSTRETH) ||
+    (instruction_csr_address >= 12'hB03 && instruction_csr_address <= 12'hB1F) ||
+    (instruction_csr_address >= 12'hB83 && instruction_csr_address <= 12'hB9F) ||
+    (instruction_csr_address >= 12'h323 && instruction_csr_address <= 12'h33F) ||
     (instruction_csr_address == 12'hF11) ||
     (instruction_csr_address == 12'hF14) ||
     (instruction_csr_address == 12'hF15);
@@ -1130,7 +1133,8 @@ module rvx_core #(
     misaligned_instruction_address;
 
   assign take_trap =
-    (csr_mstatus_mie & interrupt_pending) |
+    (csr_mstatus_mie & interrupt_pending &
+     !load_commit_cycle & !store_commit_cycle) |
     exception_pending |
     ecall |
     ebreak;

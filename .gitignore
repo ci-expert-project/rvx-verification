@@ -4,6 +4,7 @@
 
 # Synopsys VCS compilation & simulation artifacts
 simv
+simv_fork
 simv.daidir/
 csrc/
 ucli.key

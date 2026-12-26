@@ -184,10 +184,12 @@ plan rvx;
 
       feature CORE_IRQ_005;
         req_id      = "CORE-IRQ-005";
-        description = "Load/store interrompido não executou: mepc aponta para ele e mret o reexecuta";
+        description = "Load/store interrompido antes do commit é reexecutado; IRQ no commit é adiada para não repetir o acesso";
         spec_ref    = "Priv. Spec 3.1.14 (mepc); Doc RVX";
         measure formal st;
-          source = "ast_irq_replays_load_store", "cov_irq_on_load_store";
+          source = "ast_irq_replays_load_store", "cov_irq_on_load_store",
+                   "ast_irq_deferred_on_mem_commit",
+                   "cov_irq_on_load_commit", "cov_irq_on_store_commit";
         endmeasure
       endfeature
 
@@ -245,10 +247,11 @@ plan rvx;
 
       feature CORE_CSR_003;
         req_id      = "CORE-CSR-003";
-        description = "Acesso a CSR não implementado gera illegal instruction";
-        spec_ref    = "Priv. Spec 2.1 (CSR address map)";
+        description = "CSR não implementado gera illegal instruction; leitura dos CSRs mhpm* suportados devolve 0";
+        spec_ref    = "Priv. Spec 2.1 (CSR address map), 3.1.11 (machine counters)";
         measure formal st;
-          source = "ast_csr_nonexistent_illegal";
+          source = "ast_csr_nonexistent_illegal", "ast_mhpm_csr_read_zero",
+                   "cov_mhpmcounter3_read", "cov_mhpmevent3_read";
         endmeasure
       endfeature
 
