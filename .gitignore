@@ -71,3 +71,8 @@ synopsys/coverage/**/database*/
 synopsys/coverage/**/report/
 synopsys/coverage/**/all_tests.txt
 synopsys/coverage/**/all_54_tests.txt
+
+# Item 8 - generated Spike artifacts
+/synopsys/uvm/results/item8_spike/mem.0x0.bin
+/synopsys/uvm/results/item8_spike/rvx_add01.elf
+/synopsys/uvm/results/item8_spike/spike_add01_100k.log

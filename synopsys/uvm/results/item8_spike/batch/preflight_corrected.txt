@@ -1,0 +1,60 @@
+=== PREFLIGHT HEX / SPIKE - CORRIGIDO ===
+add-01                    words=   3814 end=0x00004940 WITHIN_MEMORY reference=YES
+addi-01                   words=   2720 end=0x000038E0 WITHIN_MEMORY reference=YES
+and-01                    words=   3789 end=0x00004930 WITHIN_MEMORY reference=YES
+andi-01                   words=   2718 end=0x000038E0 WITHIN_MEMORY reference=YES
+auipc-01                  words=    476 end=0x00001110 WITHIN_MEMORY reference=YES
+beq-01                    words=  57042 end=0x00038930 WITHIN_MEMORY reference=YES
+bge-01                    words=  58900 end=0x00039950 WITHIN_MEMORY reference=YES
+bgeu-01                   words=  75124 end=0x00049B70 WITHIN_MEMORY reference=YES
+blt-01                    words=  56823 end=0x00037920 WITHIN_MEMORY reference=YES
+bltu-01                   words=  75852 end=0x0004AB70 WITHIN_MEMORY reference=YES
+bne-01                    words=  57570 end=0x00038930 WITHIN_MEMORY reference=YES
+ebreak                    words=    419 end=0x00001090 WITHIN_MEMORY reference=YES
+ecall                     words=    419 end=0x00001090 WITHIN_MEMORY reference=YES
+fence-01                  words=     95 end=0x00001020 WITHIN_MEMORY reference=YES
+jal-01                    words= 437660 end=0x001AC090 WITHIN_MEMORY reference=YES
+jalr-01                   words=    656 end=0x000010A0 WITHIN_MEMORY reference=YES
+lb-align-01               words=    318 end=0x000010A0 WITHIN_MEMORY reference=YES
+lbu-align-01              words=    316 end=0x00001090 WITHIN_MEMORY reference=YES
+lh-align-01               words=    316 end=0x00001090 WITHIN_MEMORY reference=YES
+lhu-align-01              words=    316 end=0x00001090 WITHIN_MEMORY reference=YES
+lui-01                    words=    274 end=0x00001110 WITHIN_MEMORY reference=YES
+lw-align-01               words=    316 end=0x00001090 WITHIN_MEMORY reference=YES
+misalign-beq-01           words=    492 end=0x00001190 WITHIN_MEMORY reference=YES
+misalign-bge-01           words=    491 end=0x00001190 WITHIN_MEMORY reference=YES
+misalign-bgeu-01          words=   1001 end=0x00001190 WITHIN_MEMORY reference=YES
+misalign-blt-01           words=    492 end=0x00001190 WITHIN_MEMORY reference=YES
+misalign-bltu-01          words=    491 end=0x00001190 WITHIN_MEMORY reference=YES
+misalign-bne-01           words=    491 end=0x00001190 WITHIN_MEMORY reference=YES
+misalign-jal-01           words=    625 end=0x00001190 WITHIN_MEMORY reference=YES
+misalign-lh-01            words=    484 end=0x00001190 WITHIN_MEMORY reference=YES
+misalign-lhu-01           words=    484 end=0x00001190 WITHIN_MEMORY reference=YES
+misalign-lw-01            words=    492 end=0x00001190 WITHIN_MEMORY reference=YES
+misalign-sh-01            words=    483 end=0x00001190 WITHIN_MEMORY reference=YES
+misalign-sw-01            words=    500 end=0x00001190 WITHIN_MEMORY reference=YES
+misalign1-jalr-01         words=    490 end=0x00001190 WITHIN_MEMORY reference=YES
+misalign2-jalr-01         words=    489 end=0x00001190 WITHIN_MEMORY reference=YES
+or-01                     words=   3817 end=0x00004940 WITHIN_MEMORY reference=YES
+ori-01                    words=   2715 end=0x000038D0 WITHIN_MEMORY reference=YES
+sb-align-01               words=    677 end=0x00001130 WITHIN_MEMORY reference=YES
+sh-align-01               words=    682 end=0x00001130 WITHIN_MEMORY reference=YES
+sll-01                    words=    576 end=0x00001180 WITHIN_MEMORY reference=YES
+slli-01                   words=    474 end=0x00001170 WITHIN_MEMORY reference=YES
+slt-01                    words=   3795 end=0x00004930 WITHIN_MEMORY reference=YES
+slti-01                   words=   2716 end=0x000038D0 WITHIN_MEMORY reference=YES
+sltiu-01                  words=   3336 end=0x00003B00 WITHIN_MEMORY reference=YES
+sltu-01                   words=   4624 end=0x00004B60 WITHIN_MEMORY reference=YES
+sra-01                    words=    584 end=0x00001180 WITHIN_MEMORY reference=YES
+srai-01                   words=    476 end=0x00001170 WITHIN_MEMORY reference=YES
+srl-01                    words=    593 end=0x00001180 WITHIN_MEMORY reference=YES
+srli-01                   words=    486 end=0x00001180 WITHIN_MEMORY reference=YES
+sub-01                    words=   3845 end=0x00004950 WITHIN_MEMORY reference=YES
+sw-align-01               words=    656 end=0x00001120 WITHIN_MEMORY reference=YES
+xor-01                    words=   3815 end=0x00004940 WITHIN_MEMORY reference=YES
+xori-01                   words=   2741 end=0x000038F0 WITHIN_MEMORY reference=YES
+
+=== RESUMO ===
+Dentro da memória: 54
+Requerem investigação: 0
+Memória Spike: 0x200000 bytes
