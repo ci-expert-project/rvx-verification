@@ -10,6 +10,8 @@ module rvx_core_tb;
 
   string TEST_NAME;
 
+  string DUT_ROOT;
+  string DUMP_DIR;
   string PROGRAM_FILE;
   string REFERENCE_FILE;
   string DUMP_FILE;
@@ -153,14 +155,19 @@ module rvx_core_tb;
     if (!$value$plusargs("TEST_NAME=%s", TEST_NAME))
        TEST_NAME = "add-01";
 
+    DUT_ROOT = "dut/rvx";
+    DUMP_DIR = "sim/results/dumps";
+    void'($value$plusargs("DUT_ROOT=%s", DUT_ROOT));
+    void'($value$plusargs("DUMP_DIR=%s", DUMP_DIR));
+
     PROGRAM_FILE =
-      {"dut/rvx/hardware/tests/core/unit_tests/programs/", TEST_NAME, ".hex"};
+      {DUT_ROOT, "/hardware/tests/core/unit_tests/programs/", TEST_NAME, ".hex"};
 
     REFERENCE_FILE =
-      {"dut/rvx/hardware/tests/core/unit_tests/references/", TEST_NAME, ".reference.hex"};
+      {DUT_ROOT, "/hardware/tests/core/unit_tests/references/", TEST_NAME, ".reference.hex"};
 
     DUMP_FILE =
-      {"sim/results/dumps/", TEST_NAME, ".dump.hex"};
+      {DUMP_DIR, "/", TEST_NAME, ".dump.hex"};
 
     $display("TEST_NAME: %s", TEST_NAME);
     $display("PROGRAM_FILE: %s", PROGRAM_FILE);

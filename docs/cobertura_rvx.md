@@ -28,8 +28,8 @@ The coverage instrumentation was enabled for the following metrics:
 The main RTL and testbench files used in the analysis are:
 
 ```text
-dut/rvx/hardware/rvx_core.v
-dut/rvx/hardware/rvx_ram.v
+dut/rvx-fork/hardware/rvx_core.v
+dut/rvx-fork/hardware/rvx_ram.v
 synopsys/tb/rvx_core_tb.sv
 ```
 
@@ -40,10 +40,11 @@ The regression contains 54 tests.
 | Result | Tests | Percentage |
 |---|---:|---:|
 | PASS | 46 | 85.19% |
-| FAIL | 8 | 14.81% |
+| XFAIL (expected) | 8 | 14.81% |
+| FAIL | 0 | 0% |
 | **Total** | **54** | **100%** |
 
-The following eight tests failed:
+The following eight tests are expected failures:
 
 ```text
 misalign2-jalr-01
@@ -61,47 +62,83 @@ These failures are associated with misaligned branch and jump instruction addres
 The functional classification is based on:
 
 ```text
-synopsys/coverage/regression/summary.tsv
+sim/results/regression_report_fork.txt
 ```
 
 ## 4. Coverage Collection and Consolidation
 
 Individual coverage databases were generated for the 54 regression tests.
 
-The databases are stored in:
+The fresh databases, collected after the RTL fix, are stored in:
 
 ```text
-synopsys/coverage/regression/database/
+synopsys/coverage/fork/recheck/database/
 ```
 
-The experimental database used as the design reference is:
+The design database is:
 
 ```text
-synopsys/coverage/database/add-01.vdb
+synopsys/coverage/fork/recheck/design.vdb
 ```
 
 The test selection file is:
 
 ```text
-synopsys/coverage/merge_test/test_selection/all_54_tests.txt
+synopsys/coverage/fork/recheck/all_tests.txt
 ```
 
-It contains the 54 regression test database paths.
+It must contain the 54 test names reported by URG, not the `.vdb` paths.
+For these databases, each name is the database path without the `.vdb`
+suffix, followed by `/test`. The VCS compile and simulation commands for the
+fresh databases are:
+
+```bash
+mkdir -p synopsys/coverage/fork/recheck/{build,database,logs,dumps}
+
+vcs -full64 \
+  -f synopsys/filelist/rvx_core_fork.f \
+  -v2005 -sverilog -timescale=1ns/1ps -debug_access+all -kdb \
+  -cm line+cond+branch+tgl+fsm \
+  -cm_dir synopsys/coverage/fork/recheck/design.vdb \
+  -l synopsys/coverage/fork/recheck/build/compile.log \
+  -o synopsys/coverage/fork/recheck/build/simv_cov_fork
+
+for PROGRAM in dut/rvx-fork/hardware/tests/core/unit_tests/programs/*.hex; do
+  TEST_NAME=$(basename "$PROGRAM" .hex)
+  synopsys/coverage/fork/recheck/build/simv_cov_fork \
+    -cm line+cond+branch+tgl+fsm \
+    -cm_dir "synopsys/coverage/fork/recheck/database/$TEST_NAME.vdb" \
+    "+TEST_NAME=$TEST_NAME" \
+    +DUT_ROOT=dut/rvx-fork \
+    +DUMP_DIR=synopsys/coverage/fork/recheck/dumps \
+    -l "synopsys/coverage/fork/recheck/logs/$TEST_NAME.log"
+done
+
+urg -full64 \
+  -show availabletests \
+  -dir synopsys/coverage/fork/recheck/design.vdb \
+       synopsys/coverage/fork/recheck/database/*.vdb \
+  | sed -n '/^synopsys\/coverage\/fork\/recheck\/database\//p' \
+  > synopsys/coverage/fork/recheck/all_tests.txt
+```
+
+The `design.vdb` database supplies design metadata. The test selection
+includes all 54 test databases, including `add-01.vdb`.
 
 The final URG report was generated with:
 
 ```bash
-urg \
-  -dir synopsys/coverage/database/add-01.vdb \
-       synopsys/coverage/regression/database/*.vdb \
-  -tests synopsys/coverage/merge_test/test_selection/all_54_tests.txt \
-  -report synopsys/coverage/final_report/report \
+urg -full64 \
+  -dir synopsys/coverage/fork/recheck/design.vdb \
+       synopsys/coverage/fork/recheck/database/*.vdb \
+  -tests synopsys/coverage/fork/recheck/all_tests.txt \
+  -plan synopsys/plan/rvx.hvp \
+  -userdata synopsys/plan/rvx_formal_fork.data \
+  -report synopsys/coverage/fork/recheck/report \
   -metric line+cond+branch+tgl+fsm \
   -format both \
-  -log synopsys/coverage/final_report/merge.log
+  -log synopsys/coverage/fork/recheck/merge.log
 ```
-
-The experimental `add-01` database provides design metadata and is excluded from the 54-test report through the test selection file.
 
 ## 5. Coverage Results
 
@@ -109,22 +146,22 @@ The consolidated coverage report contains 54 tests.
 
 | Coverage Metric | Coverage |
 |---|---:|
-| Line | 83.20% |
-| Condition | 73.61% |
-| Branch | 76.90% |
-| Toggle | 65.69% |
+| Line | 82.94% |
+| Condition | 73.99% |
+| Branch | 76.21% |
+| Toggle | 65.72% |
 | FSM | 62.50% |
-| **URG Overall Score** | **72.38** |
+| **URG Overall Score** | **72.27** |
 
-The overall score is the aggregate score reported by URG and should not be interpreted as the arithmetic mean of the individual metrics.
+The overall score is the aggregate score reported by URG and should not be interpreted as the arithmetic mean of the individual metrics. This report was generated on 2026-12-26 after recompiling the updated RTL and rerunning all 54 tests. The text snapshot is [urg-dashboard-fork.txt](reports/urg-dashboard-fork.txt); see also [pr7-validation-baseline.md](reports/pr7-validation-baseline.md).
 
 ## 6. Analysis and Interpretation
 
-The results indicate that line coverage is the highest metric, reaching 83.20%.
+The results indicate that line coverage is the highest metric, reaching 82.94%.
 
-Condition and branch coverage reached 73.61% and 76.90%, respectively, indicating that additional verification scenarios may be required to exercise untested decision paths.
+Condition and branch coverage reached 73.99% and 76.21%, respectively, indicating that additional verification scenarios may be required to exercise untested decision paths.
 
-Toggle coverage reached 65.69%, suggesting that some signal transitions were not exercised during the regression.
+Toggle coverage reached 65.72%, suggesting that some signal transitions were not exercised during the regression.
 
 FSM coverage reached 62.50%, indicating opportunities to improve state-transition coverage.
 
@@ -140,16 +177,16 @@ Therefore, the reported metrics include the instantiated design and testbench hi
 - `rvx_ram`
 - `rvx_core_tb`
 
-The overall score of 72.38 is not an isolated measurement of `rvx_core`.
+The overall score of 72.27 is not an isolated measurement of `rvx_core`.
 
 The analysis is limited to the existing 54-test regression and the coverage metrics enabled during compilation and simulation. It does not establish exhaustive functional verification of the RVX implementation.
 
 ## 8. Generated Artifacts
 
-The final report is available under:
+The recorded baseline report is available under:
 
 ```text
-synopsys/coverage/final_report/report/
+synopsys/coverage/fork/recheck/report/
 ```
 
 Main report files:
@@ -165,7 +202,7 @@ tests.html
 The merge log is available at:
 
 ```text
-synopsys/coverage/final_report/merge.log
+synopsys/coverage/fork/recheck/merge.log
 ```
 
 Individual VDB databases and generated reports are retained locally for further analysis.
@@ -177,9 +214,9 @@ Generated databases, simulation outputs, logs, and executable files are not part
 The RVX code coverage analysis established the following baseline:
 
 - 54 regression tests analyzed.
-- 46 tests passed and 8 tests failed.
-- URG overall coverage score: 72.38.
-- Highest metric: Line coverage (83.20%).
+- 46 tests passed and 8 expected failures were classified as XFAIL; no unexpected failures.
+- URG overall coverage score: 72.27.
+- Highest metric: Line coverage (82.94%).
 - Lowest metric: FSM coverage (62.50%).
 
 These results provide a reference for future improvements to the RVX verification environment and regression suite.

@@ -78,3 +78,20 @@ Para abrir a interface gráfica interativa do **Synopsys Verdi** e visualizar os
   - `make compile`: Compila o circuito com a flag `-kdb` (necessária para o Verdi GUI).
   - `make run`: Executa a simulação completa.
   - `make clean`: Remove arquivos temporários de compilação.
+
+## 6. Simular a cópia local do DUT
+
+O original permanece no submódulo `dut/rvx`. A cópia completa para alterações
+fica em `dut/rvx-fork`, versionada diretamente neste repositório e baseada na
+tag v3.2 (commit `7af8290a770e6cb17e49dea75268a582bff5261f`). Ela não é um
+submódulo nem um repositório remoto separado. Por padrão, os comandos continuam
+usando o original. Para usar a cópia:
+
+```bash
+RVX_VARIANT=fork ./run_test.sh add-01
+RVX_VARIANT=fork ./scripts/run_all_tests.sh
+(cd sim && make RVX_VARIANT=fork run)
+```
+
+Os executáveis, logs, dumps e relatório da regressão da cópia são separados dos
+resultados do original. O `sim/Makefile` usa a variável `RVX_VARIANT=fork`.
